@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import Enum
-from typing import Optional, List
+from typing import Literal, Optional, List
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -36,6 +36,21 @@ class AddressSchema(BaseModel):
     pincode: str = Field(..., min_length=1)
 
 
+StorageType = Literal["HOT", "COLD", "AMBIENT"]
+PickupCondition = Literal["OK", "NOT_OK"]
+
+
+class FoodSafetyChecklist(BaseModel):
+    hygienically_packed: bool = False
+    stored_safely: bool = False
+    within_safe_window: bool = False
+    safe_to_eat_declared: bool = False
+    prepared_at: Optional[datetime] = None
+    storage_type: Optional[StorageType] = None
+    declared_at: Optional[datetime] = None
+    allergen_notes: Optional[str] = Field(None, max_length=300)
+
+
 class StatusHistoryEntry(BaseModel):
     status: DonationStatus
     changed_by: str  # User ID string
@@ -49,6 +64,7 @@ class DonationCreate(BaseModel):
     quantity_unit: QuantityUnit
     description: Optional[str] = None
     food_image_url: Optional[str] = None
+    safety_checklist: Optional[FoodSafetyChecklist] = None
     pickup_address: AddressSchema
     available_from: datetime
     expires_at: datetime
@@ -61,6 +77,7 @@ class DonationUpdate(BaseModel):
     quantity_unit: Optional[QuantityUnit] = None
     description: Optional[str] = None
     food_image_url: Optional[str] = None
+    safety_checklist: Optional[FoodSafetyChecklist] = None
     pickup_address: Optional[AddressSchema] = None
     available_from: Optional[datetime] = None
     expires_at: Optional[datetime] = None
@@ -68,6 +85,8 @@ class DonationUpdate(BaseModel):
 
 class TransitionProofBody(BaseModel):
     image_url: Optional[str] = None
+    pickup_condition: Optional[PickupCondition] = None
+    pickup_notes: Optional[str] = Field(None, max_length=300)
 
 
 class DonationResponse(BaseModel):
@@ -81,6 +100,10 @@ class DonationResponse(BaseModel):
     food_image_url: Optional[str] = None
     pickup_image_url: Optional[str] = None
     delivery_image_url: Optional[str] = None
+    safety_checklist: Optional[FoodSafetyChecklist] = None
+    pickup_condition: Optional[PickupCondition] = None
+    pickup_notes: Optional[str] = None
+    flagged_for_review: bool = False
     pickup_address: AddressSchema
     available_from: datetime
     expires_at: datetime

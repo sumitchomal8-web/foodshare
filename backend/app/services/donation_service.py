@@ -66,6 +66,25 @@ def serialize_donation(doc: Dict[str, Any]) -> Dict[str, Any]:
     if "accepted_by" in serialized and serialized["accepted_by"] is not None:
         serialized["accepted_by"] = str(serialized["accepted_by"])
 
+    legacy_food_types = {
+        "COOKED_MEALS": "COOKED",
+        "RAW_INGREDIENTS": "RAW",
+        "PACKAGED_FOOD": "PACKAGED",
+        "FRUITS_VEGETABLES": "OTHER",
+    }
+    if serialized.get("food_type") in legacy_food_types:
+        serialized["food_type"] = legacy_food_types[serialized["food_type"]]
+
+    legacy_units = {
+        "servings": "PLATES",
+        "plates": "PLATES",
+        "kg": "KG",
+        "packets": "PACKETS",
+        "items": "ITEMS",
+    }
+    if serialized.get("quantity_unit") in legacy_units:
+        serialized["quantity_unit"] = legacy_units[serialized["quantity_unit"]]
+
     if "status_history" in serialized and isinstance(serialized["status_history"], list):
         history = []
         for entry in serialized["status_history"]:
@@ -399,6 +418,8 @@ async def transition_donation_status(
     actor: Dict[str, Any],
     db=default_db,
     image_url: Optional[str] = None,
+    pickup_condition: Optional[str] = None,
+    pickup_notes: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Transitions donation status to PICKED_UP, DISTRIBUTED, COMPLETED, or CANCELLED.
@@ -437,6 +458,13 @@ async def transition_donation_status(
         elif target_status in (DonationStatus.DISTRIBUTED, DonationStatus.COMPLETED):
             set_fields["delivery_image_url"] = image_url
 
+    if target_status == DonationStatus.PICKED_UP and pickup_condition:
+        set_fields["pickup_condition"] = pickup_condition
+        if pickup_notes is not None:
+            set_fields["pickup_notes"] = pickup_notes
+        if pickup_condition == "NOT_OK":
+            set_fields["flagged_for_review"] = True
+
     push_history = {
         "status": target_status.value,
         "changed_by": actor_id_str,
@@ -466,6 +494,19 @@ async def transition_donation_status(
     return serialize_donation(result)
 
 
+def _redact_address_if_unclaimed(serialized: Dict[str, Any], actor: Dict[str, Any]) -> Dict[str, Any]:
+    """Hide exact street address from browsing NGOs until they claim the donation."""
+    if (
+        actor.get("role") == "NGO"
+        and serialized.get("status") == DonationStatus.AVAILABLE.value
+        and isinstance(serialized.get("pickup_address"), dict)
+    ):
+        addr = dict(serialized["pickup_address"])
+        addr["street"] = "Hidden until accepted"
+        serialized["pickup_address"] = addr
+    return serialized
+
+
 async def get_donation_detail(
     donation_id: str,
     actor: Dict[str, Any],
@@ -490,7 +531,7 @@ async def get_donation_detail(
 
     if actor_role == "NGO":
         if doc.get("status") == DonationStatus.AVAILABLE.value:
-            return serialize_donation(doc)
+            return _redact_address_if_unclaimed(serialize_donation(doc), actor)
         if assigned_ngo_str and actor_id_str == assigned_ngo_str:
             return serialize_donation(doc)
 
@@ -545,11 +586,13 @@ async def list_donations(
         query["food_type"] = food_type
 
     total = await db.donations.count_documents(query)
-    cursor = db.donations.find(query).sort("created_at", -1).skip(skip).limit(limit)
+    # Sort NGO browse results by soonest expiry first so urgent perishable food is prioritized
+    sort_field, sort_dir = ("expires_at", 1) if actor_role == "NGO" else ("created_at", -1)
+    cursor = db.donations.find(query).sort(sort_field, sort_dir).skip(skip).limit(limit)
     items = await cursor.to_list(length=limit)
 
     return {
-        "items": [serialize_donation(item) for item in items],
+        "items": [_redact_address_if_unclaimed(serialize_donation(item), actor) for item in items],
         "total": total,
         "page": page,
         "limit": limit

@@ -17,6 +17,7 @@ export default function Register() {
     organization_name: '',
     org_type: 'NGO',
     registration_number: '',
+    fssai_registration_number: '',
   });
 
   const [error, setError] = useState('');
@@ -53,6 +54,7 @@ export default function Register() {
         organization_name: formData.organization_name,
         org_type: formData.org_type,
         registration_number: formData.registration_number || null,
+        fssai_registration_number: formData.fssai_registration_number.trim() || null,
       };
     }
 
@@ -272,6 +274,21 @@ export default function Register() {
                       className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
                     />
                   </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    FSSAI Registration Number (Optional, 14 digits)
+                  </label>
+                  <input
+                    type="text"
+                    name="fssai_registration_number"
+                    pattern="\d{14}"
+                    maxLength={14}
+                    value={formData.fssai_registration_number}
+                    onChange={handleChange}
+                    placeholder="e.g. 12345678901234"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                  />
                 </div>
               </div>
             </div>

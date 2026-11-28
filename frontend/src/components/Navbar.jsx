@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Utensils, HeartHandshake, ShieldCheck, LogOut, User, PlusCircle } from 'lucide-react';
+import { Utensils, LogOut, PlusCircle, Menu, X } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout, isVerifiedNgo } = useAuth();
   const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = () => {
+    setMobileOpen(false);
     logout();
     navigate('/login');
   };
@@ -94,10 +96,10 @@ export default function Navbar() {
           </div>
 
           {/* User profile & actions */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
             {user ? (
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2 text-sm">
+              <div className="flex items-center space-x-3">
+                <div className="hidden sm:flex items-center space-x-2 text-sm">
                   <span className="font-medium text-slate-700">{user.name}</span>
                   <span
                     className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${
@@ -120,6 +122,14 @@ export default function Navbar() {
                 >
                   <LogOut className="w-5 h-5" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen((prev) => !prev)}
+                  className="md:hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+                  aria-label="Toggle navigation menu"
+                >
+                  {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                </button>
               </div>
             ) : (
               <div className="flex items-center space-x-3">
@@ -139,6 +149,80 @@ export default function Navbar() {
             )}
           </div>
         </div>
+
+        {/* Mobile Role Navigation Drawer */}
+        {user && mobileOpen && (
+          <div className="md:hidden border-t border-slate-200 py-3 space-y-1">
+            {user.role === 'DONOR' && (
+              <>
+                <Link
+                  to="/donor"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  My Dashboard
+                </Link>
+                <Link
+                  to="/donor/create"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                >
+                  + Post Donation
+                </Link>
+              </>
+            )}
+            {user.role === 'NGO' && (
+              <>
+                <Link
+                  to="/ngo"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Browse Available
+                </Link>
+                <Link
+                  to="/ngo/deliveries"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  My Deliveries
+                </Link>
+              </>
+            )}
+            {user.role === 'ADMIN' && (
+              <>
+                <Link
+                  to="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Overview
+                </Link>
+                <Link
+                  to="/admin/ngos"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Verify NGOs
+                </Link>
+                <Link
+                  to="/admin/users"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Users
+                </Link>
+                <Link
+                  to="/admin/donations"
+                  onClick={() => setMobileOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  All Donations
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </nav>
   );

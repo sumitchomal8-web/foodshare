@@ -12,6 +12,8 @@ export default function NgoDeliveries() {
   const [statusFilter, setStatusFilter] = useState('');
   const [actionLoading, setActionLoading] = useState(null);
   const [proofImages, setProofImages] = useState({});
+  const [pickupConditions, setPickupConditions] = useState({});
+  const [pickupNotes, setPickupNotes] = useState({});
   const [error, setError] = useState('');
 
   const fetchMyDeliveries = async () => {
@@ -48,7 +50,11 @@ export default function NgoDeliveries() {
     setActionLoading(id);
     try {
       if (action === 'pickup') {
-        await api.donations.pickup(id, proofUrl);
+        await api.donations.pickup(id, {
+          image_url: proofUrl,
+          pickup_condition: pickupConditions[id] || 'OK',
+          pickup_notes: pickupNotes[id]?.trim() || null,
+        });
         showToast('Donation marked as Picked Up!', 'success');
       } else if (action === 'distribute') {
         await api.donations.distribute(id, proofUrl);
@@ -142,10 +148,40 @@ export default function NgoDeliveries() {
 
                   <div className="flex items-start gap-1.5 text-xs text-slate-500 pt-1">
                     <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-                    <span>
-                      {d.pickup_address?.street}, {d.pickup_address?.city}
-                    </span>
+                    <div>
+                      <span>
+                        {d.pickup_address?.street}, {d.pickup_address?.city}
+                      </span>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                          `${d.pickup_address?.street || ''}, ${d.pickup_address?.city || ''}, ${d.pickup_address?.state || ''} ${d.pickup_address?.pincode || ''}`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-2 font-semibold text-emerald-700 hover:underline"
+                      >
+                        Directions ↗
+                      </a>
+                    </div>
                   </div>
+
+                  {d.safety_checklist && (
+                    <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-1.5 text-[11px] text-emerald-800">
+                      <span className="font-semibold">
+                        Safety Checked:{' '}
+                        {[
+                          d.safety_checklist.within_safe_window && 'Fresh',
+                          d.safety_checklist.hygienically_packed && 'Hygienic',
+                          d.safety_checklist.stored_safely && 'Safe Temp',
+                        ]
+                          .filter(Boolean)
+                          .join(' • ')}
+                      </span>
+                      {d.safety_checklist.allergen_notes && (
+                        <p className="text-emerald-700 mt-0.5">Notes: {d.safety_checklist.allergen_notes}</p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Proof Photos */}
                   {(d.food_image_url || d.pickup_image_url || d.delivery_image_url) && (
@@ -193,6 +229,28 @@ export default function NgoDeliveries() {
               <div className="border-t border-slate-100 pt-3 space-y-3">
                 {d.status === 'ACCEPTED' && (
                   <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={pickupConditions[d.id] || 'OK'}
+                        onChange={(e) =>
+                          setPickupConditions((prev) => ({ ...prev, [d.id]: e.target.value }))
+                        }
+                        className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700"
+                      >
+                        <option value="OK">Condition: OK</option>
+                        <option value="NOT_OK">Condition: NOT OK (Flag)</option>
+                      </select>
+                      <input
+                        type="text"
+                        maxLength={300}
+                        placeholder="Pickup note (optional)"
+                        value={pickupNotes[d.id] || ''}
+                        onChange={(e) =>
+                          setPickupNotes((prev) => ({ ...prev, [d.id]: e.target.value }))
+                        }
+                        className="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
                     <ImageUploadField
                       label="Pickup Proof Photo"
                       required

@@ -94,11 +94,16 @@ export const api = {
       request(`/donations/${id}/accept`, {
         method: 'POST',
       }),
-    pickup: (id, imageUrl) =>
-      request(`/donations/${id}/pickup`, {
+    pickup: (id, payloadOrUrl) => {
+      const payload =
+        typeof payloadOrUrl === 'string'
+          ? { image_url: payloadOrUrl }
+          : payloadOrUrl;
+      return request(`/donations/${id}/pickup`, {
         method: 'POST',
-        ...(imageUrl ? { body: JSON.stringify({ image_url: imageUrl }) } : {}),
-      }),
+        ...(payload ? { body: JSON.stringify(payload) } : {}),
+      });
+    },
     distribute: (id, imageUrl) =>
       request(`/donations/${id}/distribute`, {
         method: 'POST',

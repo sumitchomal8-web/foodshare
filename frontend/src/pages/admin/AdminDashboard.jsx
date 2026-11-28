@@ -84,7 +84,9 @@ export default function AdminDashboard() {
             </div>
           </div>
           <p className="text-3xl font-extrabold text-slate-900">{donations?.total || 0}</p>
-          <p className="text-xs text-slate-400 mt-1">{donations?.completed || 0} completed successfully</p>
+          <p className="text-xs text-slate-400 mt-1">
+            {donations?.completed || 0} completed ({donations?.completed_quantity || 0} units served)
+          </p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -137,6 +139,22 @@ export default function AdminDashboard() {
           <p className="text-xs text-slate-400">No donations recorded yet.</p>
         )}
       </div>
+
+      {/* Completed Impact by City */}
+      {donations?.by_city && Object.keys(donations.by_city).length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900 mb-4">Completed Impact by City</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {Object.entries(donations.by_city).map(([city, info]) => (
+              <div key={city} className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-100">
+                <span className="text-xs font-bold uppercase text-emerald-800">{city}</span>
+                <p className="text-xl font-bold text-slate-900 mt-1">{info.quantity} units</p>
+                <p className="text-xs text-slate-500">{info.count} completed donation{info.count === 1 ? '' : 's'}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Quick Action Navigation */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

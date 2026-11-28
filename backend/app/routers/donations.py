@@ -127,6 +127,8 @@ async def mark_picked_up(
         actor=current_user,
         db=db,
         image_url=body.image_url if body else None,
+        pickup_condition=body.pickup_condition if body else None,
+        pickup_notes=body.pickup_notes if body else None,
     )
 
 

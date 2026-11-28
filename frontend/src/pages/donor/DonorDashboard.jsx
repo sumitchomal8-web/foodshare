@@ -2,13 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
 import StatusBadge from '../../components/StatusBadge';
+import ImageUploadField from '../../components/ImageUploadField';
 import { useToast } from '../../context/ToastContext';
 import { getExpiryCountdown } from '../../utils/formatters';
-import { PlusCircle, Clock, MapPin, AlertCircle, XCircle, Edit3, X, Check } from 'lucide-react';
+import { PlusCircle, Clock, MapPin, AlertCircle, XCircle, Edit3, X, ExternalLink, History } from 'lucide-react';
 
 export default function DonorDashboard() {
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [expandedHistory, setExpandedHistory] = useState({});
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(null);
 
@@ -19,6 +22,7 @@ export default function DonorDashboard() {
     quantity: '',
     quantity_unit: 'PLATES',
     description: '',
+    food_image_url: '',
   });
   const [editSaving, setEditSaving] = useState(false);
 
@@ -61,6 +65,7 @@ export default function DonorDashboard() {
       quantity: donation.quantity,
       quantity_unit: donation.quantity_unit,
       description: donation.description || '',
+      food_image_url: donation.food_image_url || '',
     });
   };
 
@@ -75,6 +80,7 @@ export default function DonorDashboard() {
         quantity: Number(editForm.quantity),
         quantity_unit: editForm.quantity_unit,
         description: editForm.description || null,
+        food_image_url: editForm.food_image_url || null,
       };
 
       await api.donor.updateDonation(editingDonation.id, payload);
@@ -111,6 +117,49 @@ export default function DonorDashboard() {
         </div>
       )}
 
+      {!loading && donations.length > 0 && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase text-slate-500">Total Posted</p>
+              <p className="text-2xl font-bold text-slate-900 mt-1">{donations.length}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase text-slate-500">Available</p>
+              <p className="text-2xl font-bold text-emerald-600 mt-1">
+                {donations.filter((d) => d.status === 'AVAILABLE').length}
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase text-slate-500">In Transit</p>
+              <p className="text-2xl font-bold text-amber-600 mt-1">
+                {donations.filter((d) => ['ACCEPTED', 'PICKED_UP', 'DISTRIBUTED'].includes(d.status)).length}
+              </p>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase text-slate-500">Completed</p>
+              <p className="text-2xl font-bold text-slate-900 mt-1">
+                {donations.filter((d) => d.status === 'COMPLETED').length}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-semibold w-fit">
+            {['', 'AVAILABLE', 'ACCEPTED', 'PICKED_UP', 'DISTRIBUTED', 'COMPLETED', 'CANCELLED', 'EXPIRED'].map((st) => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-md transition ${
+                  statusFilter === st ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {st === '' ? 'All' : st.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
       {loading ? (
         <div className="flex justify-center items-center py-20">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
@@ -128,8 +177,11 @@ export default function DonorDashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {donations.map((d) => {
+          {donations
+            .filter((d) => !statusFilter || d.status === statusFilter)
+            .map((d) => {
             const expiry = getExpiryCountdown(d.expires_at);
+            const isHistoryOpen = Boolean(expandedHistory[d.id]);
             return (
               <div
                 key={d.id}
@@ -178,11 +230,30 @@ export default function DonorDashboard() {
 
                     <div className="flex items-start gap-1.5 text-xs text-slate-500 pt-1">
                       <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-                      <span>
-                        {d.pickup_address?.street}, {d.pickup_address?.city},{' '}
-                        {d.pickup_address?.pincode}
-                      </span>
+                      <div>
+                        <span>
+                          {d.pickup_address?.street}, {d.pickup_address?.city},{' '}
+                          {d.pickup_address?.pincode}
+                        </span>
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                            `${d.pickup_address?.street || ''}, ${d.pickup_address?.city || ''}, ${d.pickup_address?.state || ''} ${d.pickup_address?.pincode || ''}`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ml-2 inline-flex items-center gap-0.5 font-semibold text-emerald-700 hover:underline"
+                        >
+                          Map <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
                     </div>
+
+                    {d.safety_checklist && (
+                      <div className="text-[11px] text-emerald-700 bg-emerald-50/60 border border-emerald-100 rounded-md px-2 py-1">
+                        ✓ Safety Checklist Confirmed
+                        {d.safety_checklist.allergen_notes ? ` (${d.safety_checklist.allergen_notes})` : ''}
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between text-xs pt-1">
                       <div className="flex items-center gap-1.5 text-slate-500">
@@ -193,6 +264,37 @@ export default function DonorDashboard() {
                         {expiry.label}
                       </span>
                     </div>
+
+                    {d.status_history?.length > 0 && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedHistory((prev) => ({ ...prev, [d.id]: !prev[d.id] }))
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          <span>
+                            {isHistoryOpen
+                              ? 'Hide History'
+                              : `Timeline (${d.status_history.length})`}
+                          </span>
+                        </button>
+                        {isHistoryOpen && (
+                          <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
+                            {d.status_history.map((h, i) => (
+                              <div key={i} className="flex items-center justify-between text-[11px]">
+                                <StatusBadge status={h.status} />
+                                <span className="text-slate-400">
+                                  {new Date(h.changed_at).toLocaleString()}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -203,6 +305,16 @@ export default function DonorDashboard() {
                   </span>
                   {d.status === 'AVAILABLE' && (
                     <div className="flex items-center gap-3">
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `FoodShare Surplus Available: ${d.title} (${d.quantity} ${d.quantity_unit}) in ${d.pickup_address?.city || ''}. Expires at ${new Date(d.expires_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-emerald-700 hover:underline font-medium"
+                      >
+                        Share ↗
+                      </a>
                       <button
                         onClick={() => openEditModal(d)}
                         className="inline-flex items-center gap-1 text-slate-600 hover:text-emerald-600 font-medium"
@@ -298,6 +410,13 @@ export default function DonorDashboard() {
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
+
+              <ImageUploadField
+                label="Food Photo (Optional, max 3 MB)"
+                compact
+                value={editForm.food_image_url}
+                onChange={(url) => setEditForm((prev) => ({ ...prev, food_image_url: url }))}
+              />
 
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
                 <button

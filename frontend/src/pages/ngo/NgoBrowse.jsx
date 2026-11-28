@@ -8,14 +8,14 @@ import { Search, MapPin, Clock, AlertTriangle, Utensils } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function NgoBrowse() {
-  const { isVerifiedNgo } = useAuth();
+  const { user, isVerifiedNgo } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [cityFilter, setCityFilter] = useState('');
+  const [cityFilter, setCityFilter] = useState(user?.address?.city || '');
   const [foodTypeFilter, setFoodTypeFilter] = useState('');
   const [acceptingId, setAcceptingId] = useState(null);
 
@@ -123,6 +123,19 @@ export default function NgoBrowse() {
           <Search className="w-4 h-4" />
           <span>Filter</span>
         </button>
+
+        {user?.address?.city && (
+          <button
+            type="button"
+            onClick={() => {
+              const next = cityFilter === user.address.city ? '' : user.address.city;
+              setCityFilter(next);
+            }}
+            className="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {cityFilter === user.address.city ? 'Show All Cities' : `My City (${user.address.city})`}
+          </button>
+        )}
       </form>
 
       {/* Error Message */}
@@ -170,6 +183,24 @@ export default function NgoBrowse() {
 
                     {d.description && <p className="text-slate-500 text-xs">{d.description}</p>}
 
+                    {d.safety_checklist && (
+                      <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-1.5 text-[11px] text-emerald-800 space-y-0.5">
+                        <p className="font-semibold">
+                          Safety Checked:{' '}
+                          {[
+                            d.safety_checklist.within_safe_window && 'Fresh',
+                            d.safety_checklist.hygienically_packed && 'Hygienic Pack',
+                            d.safety_checklist.stored_safely && 'Safe Temp',
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </p>
+                        {d.safety_checklist.allergen_notes && (
+                          <p className="text-emerald-700">Notes: {d.safety_checklist.allergen_notes}</p>
+                        )}
+                      </div>
+                    )}
+
                     {d.food_image_url && (
                       <a href={d.food_image_url} target="_blank" rel="noopener noreferrer" className="block pt-1">
                         <img
@@ -182,9 +213,32 @@ export default function NgoBrowse() {
 
                     <div className="flex items-start gap-1.5 text-xs text-slate-500 pt-1">
                       <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-                      <span>
-                        {d.pickup_address?.street}, {d.pickup_address?.city} ({d.pickup_address?.pincode})
-                      </span>
+                      <div>
+                        {d.pickup_address?.street === 'Hidden until accepted' ? (
+                          <span>
+                            {d.pickup_address?.city} ({d.pickup_address?.pincode}) •{' '}
+                            <span className="italic text-slate-400">
+                              Street revealed after acceptance
+                            </span>
+                          </span>
+                        ) : (
+                          <>
+                            <span>
+                              {d.pickup_address?.street}, {d.pickup_address?.city} ({d.pickup_address?.pincode})
+                            </span>
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                `${d.pickup_address?.street || ''}, ${d.pickup_address?.city || ''}, ${d.pickup_address?.state || ''} ${d.pickup_address?.pincode || ''}`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-2 font-semibold text-emerald-700 hover:underline"
+                            >
+                              Map ↗
+                            </a>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between text-xs pt-1">

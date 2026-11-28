@@ -91,7 +91,12 @@ export default function AdminNgos() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1 text-xs text-slate-600">
                   <div className="flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Reg: {ngo.ngo_profile?.registration_number || 'N/A'}</span>
+                    <span>
+                      Reg: {ngo.ngo_profile?.registration_number || 'N/A'}
+                      {ngo.ngo_profile?.fssai_registration_number
+                        ? ` • FSSAI: ${ngo.ngo_profile.fssai_registration_number}`
+                        : ''}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />
