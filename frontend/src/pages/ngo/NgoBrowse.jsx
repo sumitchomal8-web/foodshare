@@ -200,9 +200,32 @@ export default function NgoBrowse() {
 
                     <div className="flex items-start gap-1.5 text-xs text-slate-500 pt-1">
                       <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-                      <span>
-                        {d.pickup_address?.street}, {d.pickup_address?.city} ({d.pickup_address?.pincode})
-                      </span>
+                      <div>
+                        {d.pickup_address?.street === 'Hidden until accepted' ? (
+                          <span>
+                            {d.pickup_address?.city} ({d.pickup_address?.pincode}) •{' '}
+                            <span className="italic text-slate-400">
+                              Street revealed after acceptance
+                            </span>
+                          </span>
+                        ) : (
+                          <>
+                            <span>
+                              {d.pickup_address?.street}, {d.pickup_address?.city} ({d.pickup_address?.pincode})
+                            </span>
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                `${d.pickup_address?.street || ''}, ${d.pickup_address?.city || ''}, ${d.pickup_address?.state || ''} ${d.pickup_address?.pincode || ''}`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-2 font-semibold text-emerald-700 hover:underline"
+                            >
+                              Map ↗
+                            </a>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between text-xs pt-1">

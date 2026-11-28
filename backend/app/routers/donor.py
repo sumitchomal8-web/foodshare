@@ -44,6 +44,10 @@ async def create_donation(
     if body.expires_at <= body.available_from:
         raise FoodShareAPIException(400, "VALIDATION_ERROR", "expires_at must be after available_from.")
 
+    safety_data = body.safety_checklist.model_dump() if body.safety_checklist else None
+    if safety_data and safety_data.get("safe_to_eat_declared") and not safety_data.get("declared_at"):
+        safety_data["declared_at"] = now
+
     doc = {
         "donor_id":        current_user["_id"],
         "title":           body.title,
@@ -54,7 +58,10 @@ async def create_donation(
         "food_image_url":  body.food_image_url,
         "pickup_image_url": None,
         "delivery_image_url": None,
-        "safety_checklist": body.safety_checklist.model_dump() if body.safety_checklist else None,
+        "safety_checklist": safety_data,
+        "pickup_condition": None,
+        "pickup_notes":    None,
+        "flagged_for_review": False,
         "pickup_address":  body.pickup_address.model_dump(),
         "available_from":  body.available_from,
         "expires_at":      body.expires_at,

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import ImageUploadField from '../../components/ImageUploadField';
-import { Utensils, AlertCircle } from 'lucide-react';
+import { Utensils, AlertCircle, RotateCcw } from 'lucide-react';
 
 export default function CreateDonation() {
   const { user } = useAuth();
@@ -25,6 +25,8 @@ export default function CreateDonation() {
     quantity_unit: 'PLATES',
     description: '',
     food_image_url: '',
+    prepared_at: defaultAvailable,
+    storage_type: 'HOT',
     hygienically_packed: false,
     stored_safely: false,
     within_safe_window: false,
@@ -39,6 +41,38 @@ export default function CreateDonation() {
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [repeating, setRepeating] = useState(false);
+
+  const handleRepeatLast = async () => {
+    setError('');
+    setRepeating(true);
+    try {
+      const res = await api.donor.getMyDonations({ page: 1, limit: 1 });
+      const last = res.items?.[0];
+      if (!last) {
+        setError('No previous donation found to repeat.');
+        return;
+      }
+      setFormData((prev) => ({
+        ...prev,
+        title: last.title || '',
+        food_type: last.food_type || 'COOKED',
+        quantity: last.quantity || '',
+        quantity_unit: last.quantity_unit || 'PLATES',
+        description: last.description || '',
+        storage_type: last.safety_checklist?.storage_type || prev.storage_type,
+        allergen_notes: last.safety_checklist?.allergen_notes || '',
+        street: last.pickup_address?.street || prev.street,
+        city: last.pickup_address?.city || prev.city,
+        state: last.pickup_address?.state || prev.state,
+        pincode: last.pickup_address?.pincode || prev.pincode,
+      }));
+    } catch (err) {
+      setError(err.detail || 'Could not load your previous donation.');
+    } finally {
+      setRepeating(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, type, value, checked } = e.target;
@@ -67,6 +101,9 @@ export default function CreateDonation() {
         hygienically_packed: formData.hygienically_packed,
         stored_safely: formData.stored_safely,
         within_safe_window: formData.within_safe_window,
+        safe_to_eat_declared: true,
+        prepared_at: formData.prepared_at ? new Date(formData.prepared_at).toISOString() : null,
+        storage_type: formData.storage_type,
         allergen_notes: formData.allergen_notes.trim() || null,
       },
       available_from: new Date(formData.available_from).toISOString(),
@@ -92,14 +129,25 @@ export default function CreateDonation() {
   return (
     <div className="max-w-2xl mx-auto py-8 px-4">
       <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-600">
-            <Utensils className="w-6 h-6" />
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-600">
+              <Utensils className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900">List Surplus Food Donation</h1>
+              <p className="text-xs text-slate-500">Provide accurate details for collecting NGOs</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">List Surplus Food Donation</h1>
-            <p className="text-xs text-slate-500">Provide accurate details for collecting NGOs</p>
-          </div>
+          <button
+            type="button"
+            onClick={handleRepeatLast}
+            disabled={repeating}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{repeating ? 'Loading...' : 'Repeat Last Donation'}</span>
+          </button>
         </div>
 
         {error && (
@@ -198,10 +246,39 @@ export default function CreateDonation() {
           />
 
           {/* Food Safety Checklist */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
             <h3 className="text-xs font-bold uppercase text-emerald-900 tracking-wider">
-              Food Safety Checklist *
+              Freshness & Food Safety Declaration *
             </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
+                  Prepared / Packed At
+                </label>
+                <input
+                  type="datetime-local"
+                  name="prepared_at"
+                  value={formData.prepared_at}
+                  onChange={handleChange}
+                  className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
+                  Storage Condition
+                </label>
+                <select
+                  name="storage_type"
+                  value={formData.storage_type}
+                  onChange={handleChange}
+                  className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-xs"
+                >
+                  <option value="HOT">Hot / Insulated</option>
+                  <option value="COLD">Refrigerated / Cold</option>
+                  <option value="AMBIENT">Room Temperature / Dry</option>
+                </select>
+              </div>
+            </div>
             <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
