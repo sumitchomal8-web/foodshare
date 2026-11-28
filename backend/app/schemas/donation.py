@@ -36,6 +36,13 @@ class AddressSchema(BaseModel):
     pincode: str = Field(..., min_length=1)
 
 
+class FoodSafetyChecklist(BaseModel):
+    hygienically_packed: bool = False
+    stored_safely: bool = False
+    within_safe_window: bool = False
+    allergen_notes: Optional[str] = Field(None, max_length=300)
+
+
 class StatusHistoryEntry(BaseModel):
     status: DonationStatus
     changed_by: str  # User ID string
@@ -49,6 +56,7 @@ class DonationCreate(BaseModel):
     quantity_unit: QuantityUnit
     description: Optional[str] = None
     food_image_url: Optional[str] = None
+    safety_checklist: Optional[FoodSafetyChecklist] = None
     pickup_address: AddressSchema
     available_from: datetime
     expires_at: datetime
@@ -61,6 +69,7 @@ class DonationUpdate(BaseModel):
     quantity_unit: Optional[QuantityUnit] = None
     description: Optional[str] = None
     food_image_url: Optional[str] = None
+    safety_checklist: Optional[FoodSafetyChecklist] = None
     pickup_address: Optional[AddressSchema] = None
     available_from: Optional[datetime] = None
     expires_at: Optional[datetime] = None
@@ -81,6 +90,7 @@ class DonationResponse(BaseModel):
     food_image_url: Optional[str] = None
     pickup_image_url: Optional[str] = None
     delivery_image_url: Optional[str] = None
+    safety_checklist: Optional[FoodSafetyChecklist] = None
     pickup_address: AddressSchema
     available_from: datetime
     expires_at: datetime

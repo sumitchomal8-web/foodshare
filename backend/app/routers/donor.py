@@ -54,6 +54,7 @@ async def create_donation(
         "food_image_url":  body.food_image_url,
         "pickup_image_url": None,
         "delivery_image_url": None,
+        "safety_checklist": body.safety_checklist.model_dump() if body.safety_checklist else None,
         "pickup_address":  body.pickup_address.model_dump(),
         "available_from":  body.available_from,
         "expires_at":      body.expires_at,
@@ -116,6 +117,8 @@ async def update_donation(
             updates[field] = val.value if hasattr(val, "value") else val
     if body.pickup_address is not None:
         updates["pickup_address"] = body.pickup_address.model_dump()
+    if body.safety_checklist is not None:
+        updates["safety_checklist"] = body.safety_checklist.model_dump()
     if body.available_from is not None:
         updates["available_from"] = body.available_from
     if body.expires_at is not None:

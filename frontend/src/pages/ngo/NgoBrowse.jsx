@@ -170,6 +170,24 @@ export default function NgoBrowse() {
 
                     {d.description && <p className="text-slate-500 text-xs">{d.description}</p>}
 
+                    {d.safety_checklist && (
+                      <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 px-2.5 py-1.5 text-[11px] text-emerald-800 space-y-0.5">
+                        <p className="font-semibold">
+                          Safety Checked:{' '}
+                          {[
+                            d.safety_checklist.within_safe_window && 'Fresh',
+                            d.safety_checklist.hygienically_packed && 'Hygienic Pack',
+                            d.safety_checklist.stored_safely && 'Safe Temp',
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
+                        </p>
+                        {d.safety_checklist.allergen_notes && (
+                          <p className="text-emerald-700">Notes: {d.safety_checklist.allergen_notes}</p>
+                        )}
+                      </div>
+                    )}
+
                     {d.food_image_url && (
                       <a href={d.food_image_url} target="_blank" rel="noopener noreferrer" className="block pt-1">
                         <img

@@ -66,6 +66,25 @@ def serialize_donation(doc: Dict[str, Any]) -> Dict[str, Any]:
     if "accepted_by" in serialized and serialized["accepted_by"] is not None:
         serialized["accepted_by"] = str(serialized["accepted_by"])
 
+    legacy_food_types = {
+        "COOKED_MEALS": "COOKED",
+        "RAW_INGREDIENTS": "RAW",
+        "PACKAGED_FOOD": "PACKAGED",
+        "FRUITS_VEGETABLES": "OTHER",
+    }
+    if serialized.get("food_type") in legacy_food_types:
+        serialized["food_type"] = legacy_food_types[serialized["food_type"]]
+
+    legacy_units = {
+        "servings": "PLATES",
+        "plates": "PLATES",
+        "kg": "KG",
+        "packets": "PACKETS",
+        "items": "ITEMS",
+    }
+    if serialized.get("quantity_unit") in legacy_units:
+        serialized["quantity_unit"] = legacy_units[serialized["quantity_unit"]]
+
     if "status_history" in serialized and isinstance(serialized["status_history"], list):
         history = []
         for entry in serialized["status_history"]:

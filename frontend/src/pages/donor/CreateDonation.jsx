@@ -25,6 +25,10 @@ export default function CreateDonation() {
     quantity_unit: 'PLATES',
     description: '',
     food_image_url: '',
+    hygienically_packed: false,
+    stored_safely: false,
+    within_safe_window: false,
+    allergen_notes: '',
     available_from: defaultAvailable,
     expires_at: defaultExpires,
     street: user?.address?.street || '',
@@ -37,12 +41,19 @@ export default function CreateDonation() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, type, value, checked } = e.target;
+    setFormData({ ...formData, [name]: type === 'checkbox' ? checked : value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!formData.hygienically_packed || !formData.stored_safely || !formData.within_safe_window) {
+      setError('Please confirm all 3 food safety checklist items before publishing.');
+      return;
+    }
+
     setLoading(true);
 
     const payload = {
@@ -52,6 +63,12 @@ export default function CreateDonation() {
       quantity_unit: formData.quantity_unit,
       description: formData.description || null,
       food_image_url: formData.food_image_url || null,
+      safety_checklist: {
+        hygienically_packed: formData.hygienically_packed,
+        stored_safely: formData.stored_safely,
+        within_safe_window: formData.within_safe_window,
+        allergen_notes: formData.allergen_notes.trim() || null,
+      },
       available_from: new Date(formData.available_from).toISOString(),
       expires_at: new Date(formData.expires_at).toISOString(),
       pickup_address: {
@@ -179,6 +196,52 @@ export default function CreateDonation() {
             value={formData.food_image_url}
             onChange={(url) => setFormData((prev) => ({ ...prev, food_image_url: url }))}
           />
+
+          {/* Food Safety Checklist */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
+            <h3 className="text-xs font-bold uppercase text-emerald-900 tracking-wider">
+              Food Safety Checklist *
+            </h3>
+            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="within_safe_window"
+                checked={formData.within_safe_window}
+                onChange={handleChange}
+                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>Food is freshly prepared / within safe consumption window</span>
+            </label>
+            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="hygienically_packed"
+                checked={formData.hygienically_packed}
+                onChange={handleChange}
+                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>Food is hygienically packed in clean, sealed containers</span>
+            </label>
+            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="stored_safely"
+                checked={formData.stored_safely}
+                onChange={handleChange}
+                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>Stored at safe temperature until pickup</span>
+            </label>
+            <input
+              type="text"
+              name="allergen_notes"
+              maxLength={300}
+              value={formData.allergen_notes}
+              onChange={handleChange}
+              placeholder="Allergen / dietary notes (e.g. Contains nuts, dairy, or 100% veg)"
+              className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-xs"
+            />
+          </div>
 
           {/* Timing */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
