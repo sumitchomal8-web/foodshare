@@ -69,12 +69,34 @@ async def _aggregate_donation_counts(db) -> Dict[str, Any]:
     cursor = db.donations.aggregate(pipeline)
     rows = await cursor.to_list(length=None)
 
+    completed_cursor = db.donations.aggregate([
+        {"$match": {"status": "COMPLETED"}},
+        {
+            "$group": {
+                "_id": "$pickup_address.city",
+                "count": {"$sum": 1},
+                "quantity": {"$sum": "$quantity"},
+            }
+        },
+    ])
+    city_rows = await completed_cursor.to_list(length=None)
+    completed_quantity = round(sum(r.get("quantity", 0) for r in city_rows), 2)
+    by_city = {
+        (r.get("_id") or "Unknown"): {
+            "count": r.get("count", 0),
+            "quantity": round(r.get("quantity", 0), 2),
+        }
+        for r in city_rows
+    }
+
     # Build lookup and total
     by_status: Dict[str, int] = {r["_id"]: r["count"] for r in rows}
     total = sum(by_status.values())
 
     statuses = ["AVAILABLE", "ACCEPTED", "PICKED_UP", "DISTRIBUTED", "COMPLETED", "CANCELLED", "EXPIRED"]
     return {
-        "total":       total,
+        "total":              total,
+        "completed_quantity": completed_quantity,
+        "by_city":            by_city,
         **{s.lower(): by_status.get(s, 0) for s in statuses},
     }

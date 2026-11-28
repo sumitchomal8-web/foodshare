@@ -56,6 +56,7 @@ async def register(body: RegisterRequest):
             "organization_name":   body.ngo_profile.organization_name,
             "org_type":            body.ngo_profile.org_type.value,
             "registration_number": body.ngo_profile.registration_number,
+            "fssai_registration_number": body.ngo_profile.fssai_registration_number,
             "verification_status": "PENDING",
             "verified_by":         None,
             "verified_at":         None,

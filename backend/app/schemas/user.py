@@ -5,7 +5,7 @@ Pydantic models for auth and user/profile routes.
 from datetime import datetime
 from enum import Enum
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 
 
 class UserRole(str, Enum):
@@ -29,6 +29,14 @@ class NgoProfileIn(BaseModel):
     organization_name: str
     org_type: OrgType
     registration_number: Optional[str] = None
+    fssai_registration_number: Optional[str] = Field(default=None, pattern=r"^\d{14}$")
+
+    @field_validator("fssai_registration_number", mode="before")
+    @classmethod
+    def empty_fssai_to_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v.strip() if isinstance(v, str) else v
 
 
 class RegisterRequest(BaseModel):

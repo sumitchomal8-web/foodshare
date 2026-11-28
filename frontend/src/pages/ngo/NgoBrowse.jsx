@@ -8,14 +8,14 @@ import { Search, MapPin, Clock, AlertTriangle, Utensils } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function NgoBrowse() {
-  const { isVerifiedNgo } = useAuth();
+  const { user, isVerifiedNgo } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [cityFilter, setCityFilter] = useState('');
+  const [cityFilter, setCityFilter] = useState(user?.address?.city || '');
   const [foodTypeFilter, setFoodTypeFilter] = useState('');
   const [acceptingId, setAcceptingId] = useState(null);
 
@@ -123,6 +123,19 @@ export default function NgoBrowse() {
           <Search className="w-4 h-4" />
           <span>Filter</span>
         </button>
+
+        {user?.address?.city && (
+          <button
+            type="button"
+            onClick={() => {
+              const next = cityFilter === user.address.city ? '' : user.address.city;
+              setCityFilter(next);
+            }}
+            className="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {cityFilter === user.address.city ? 'Show All Cities' : `My City (${user.address.city})`}
+          </button>
+        )}
       </form>
 
       {/* Error Message */}

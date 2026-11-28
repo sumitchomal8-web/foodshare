@@ -26,6 +26,14 @@ This document records all additions and deviations implemented beyond `docs/mast
    - **What**: Maps older test `food_type` (`COOKED_MEALS`, etc.) and `quantity_unit` (`servings`, etc.) values to the v1.0 enums on read.
    - **Why**: Prevents `ResponseValidationError` 500s when older documents exist in MongoDB Atlas.
 
+6. **Optional FSSAI Registration Number on NGO Profiles (`fssai_registration_number`)**
+   - **What**: Added optional 14-digit `fssai_registration_number` (`^\d{14}$`) to `NgoProfileIn` and displayed it on Admin NGO verification cards.
+   - **Why**: Supports FSSAI registration transparency during admin verification.
+
+7. **Impact Summary Metrics (`completed_quantity`, `by_city`)**
+   - **What**: Extended `GET /api/v1/admin/stats` (`donations.completed_quantity`, `donations.by_city`) and displayed them on `AdminDashboard`.
+   - **Why**: Quantifies total food units served and city-wise distribution impact.
+
 ---
 
 ## Proposed Future Spec Changes (Awaiting Team Sign-off)
@@ -34,8 +42,5 @@ This document records all additions and deviations implemented beyond `docs/mast
    - **Proposal**: Add `pickup_by` when an NGO accepts; automatically release unclaimed pickups back to `AVAILABLE` if `pickup_by` passes and increment `no_show_count` on the NGO's profile.
    - **Status**: Requires both team members to agree on modifying the frozen state machine.
 
-2. **FSSAI Registration Number on `NgoProfile`**
-   - **Proposal**: Add optional 14-digit `fssai_registration_number` to `NgoProfileIn`/`NgoProfileOut` for Admin verification and Donor transparency.
-
-3. **Partial Quantity Claims (`remaining_quantity`)**
+2. **Partial Quantity Claims (`remaining_quantity`)**
    - **Proposal**: Allow NGOs to claim a subset of a large donation (e.g., 50 of 100 plates) by creating child pickup slices while decrementing `remaining_quantity`.

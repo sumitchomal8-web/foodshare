@@ -8,6 +8,7 @@ export default function AdminDonations() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [foodTypeFilter, setFoodTypeFilter] = useState('');
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [error, setError] = useState('');
 
   const fetchDonations = async () => {
@@ -93,6 +94,16 @@ export default function AdminDonations() {
             <option value="OTHER">Other</option>
           </select>
 
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={flaggedOnly}
+              onChange={(e) => setFlaggedOnly(e.target.checked)}
+              className="rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+            />
+            <span>Flagged Only</span>
+          </label>
+
           <button
             type="button"
             onClick={handleExportCsv}
@@ -134,7 +145,9 @@ export default function AdminDonations() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {donations.map((d) => (
+              {donations
+                .filter((d) => !flaggedOnly || d.flagged_for_review)
+                .map((d) => (
                 <tr key={d.id} className="hover:bg-slate-50/50">
                   <td className="px-6 py-4">
                     <div className="font-bold text-slate-900">{d.title}</div>
