@@ -1,17 +1,3 @@
-"""
-app/utils/dependencies.py  — Person A
-Spec Section 6.1: FastAPI auth dependencies.
-
-  get_current_user() -> dict
-      Reads the Bearer token from Authorization header, decodes it,
-      fetches the user document from MongoDB, and returns it with _id
-      as ObjectId.
-      Errors: 401 TOKEN_INVALID, 403 ACCOUNT_DISABLED
-
-  require_role(*roles) -> Callable[[dict], dict]
-      Dependency factory. Returns the user dict or raises 403 FORBIDDEN.
-      Usage: Depends(require_role("NGO"))  or  Depends(require_role("NGO","ADMIN"))
-"""
 from bson import ObjectId
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -20,10 +6,15 @@ from jose import JWTError
 from app.database import db
 from app.utils.security import decode_access_token
 
-_oauth2 = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+_oauth2 = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 
-async def get_current_user(token: str = Depends(_oauth2)) -> dict:
+async def get_current_user(token: str | None = Depends(_oauth2)) -> dict:
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail={"detail": "Missing authentication token.", "code": "TOKEN_INVALID"},
+        )
     try:
         payload = decode_access_token(token)
     except JWTError:
