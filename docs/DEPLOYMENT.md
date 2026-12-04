@@ -33,8 +33,8 @@ Free-tier friendly deployment instructions for **FoodShare** (FastAPI + React/Vi
 - **Root directory:** `frontend`
 - **Build command:** `npm ci && npm run build`
 - **Output directory:** `dist`
-- **Routing:** Configure SPA fallback rewrite (`/* -> /index.html`). When using `frontend/Dockerfile`, `frontend/nginx.conf` proxies `/api` to `http://backend:8000` and serves `index.html` fallback.
-- **Note on API base URL:** `frontend/src/api/client.js` defaults to `/api/v1` (worked via Vite dev proxy locally or Nginx proxy in Docker). For split-domain static hosting without a `/api` reverse proxy, either configure a host rewrite `/api/v1/* -> <backend-url>/api/v1/:splat` or read `import.meta.env.VITE_API_URL`.
+- **Routing:** `frontend/vercel.json` (Vercel) and `frontend/public/_redirects` (Netlify / Cloudflare Pages) provide SPA fallback rewrites (`/* -> /index.html`). When using `frontend/Dockerfile`, `frontend/nginx.conf` proxies `/api` to `http://backend:8000` and serves `index.html` fallback.
+- **Environment variable for split-domain static hosting:** Set `VITE_API_URL=https://<your-backend-url>` (for example, `https://foodshare-api.onrender.com`) in your frontend host dashboard. When unset locally or behind Nginx, `frontend/src/api/client.js` automatically falls back to `/api/v1`.
 
 ---
 

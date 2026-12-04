@@ -3,7 +3,17 @@
  * Wraps all REST endpoints conforming to the Master Specification
  */
 
-const API_BASE = '/api/v1';
+const configuredApiBase = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE ||
+  ''
+).replace(/\/+$/, '');
+
+const API_BASE = configuredApiBase
+  ? configuredApiBase.endsWith('/api/v1')
+    ? configuredApiBase
+    : `${configuredApiBase}/api/v1`
+  : '/api/v1';
 
 function formatErrorDetail(rawDetail) {
   if (typeof rawDetail === 'string') {
