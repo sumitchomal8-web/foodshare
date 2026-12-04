@@ -7,8 +7,13 @@ Usage:
   uv run python scripts/seed.py
 """
 import asyncio
+import sys
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 from bson import ObjectId
+
+# Ensure `backend/` is on sys.path when invoked as `python scripts/seed.py`
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.database import db, client, create_indexes
 from app.utils.security import hash_password

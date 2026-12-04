@@ -1,16 +1,6 @@
-"""
-app/utils/security.py  — Person A
-Spec Section 6.1: Password hashing and JWT helpers.
-
-Functions:
-  hash_password(password: str) -> str
-  verify_password(plain_password: str, password_hash: str) -> bool
-  create_access_token(user_id: str, role: str) -> str
-  decode_access_token(token: str) -> dict   raises JWTError if invalid/expired
-"""
 from datetime import datetime, timezone, timedelta
 
-from jose import jwt, JWTError
+from jose import jwt
 from passlib.context import CryptContext
 
 from app.config import settings

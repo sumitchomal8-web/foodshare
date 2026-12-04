@@ -1,10 +1,3 @@
-"""
-app/routers/ngo.py  — Person B
-Spec Section 7: NGO routes.
-
-Routes owned here:
-  GET /api/v1/ngo/donations   NGO's accepted donations, filterable by status
-"""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query

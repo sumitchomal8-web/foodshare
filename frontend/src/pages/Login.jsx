@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Utensils, AlertCircle } from 'lucide-react';
+import { AlertCircle, ShieldCheck, Check } from 'lucide-react';
+import { Button, Card, FormField, Pill, SectionHeader } from '../components/ui';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -31,67 +32,92 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[80vh] flex flex-col justify-center items-center px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mb-3">
-            <Utensils className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-900">Sign in to FoodShare</h2>
-          <p className="text-sm text-slate-500 mt-1">Enter your credentials to access your account</p>
-        </div>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        {/* Left: Login Form */}
+        <Card className="lg:col-span-7 md:p-8 space-y-6">
+          <SectionHeader
+            as="h1"
+            pill="Sign in"
+            title="Welcome back"
+            description="Sign in with your FoodShare email and password to manage donations or pickups."
+          />
 
-        {error && (
-          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-center gap-2 text-sm text-rose-700">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+          {error && (
+            <div
+              role="alert"
+              className="p-4 rounded-2xl bg-danger/10 border border-danger/25 flex items-start gap-3 text-sm text-danger font-medium"
+            >
+              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Email Address
-            </label>
-            <input
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <FormField
+              label="Email address"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. user@example.com"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+              placeholder="name@example.com"
             />
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Password
-            </label>
-            <input
+            <FormField
+              label="Password"
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Min 8 characters"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+              placeholder="Minimum 8 characters"
             />
+
+            <div className="pt-2">
+              <Button type="submit" variant="primary" size="lg" loading={loading} className="w-full">
+                {loading ? 'Signing in...' : 'Sign in'}
+              </Button>
+            </div>
+          </form>
+
+          <p className="text-sm text-ink-soft pt-2">
+            Don't have an account?{' '}
+            <Link
+              to="/register"
+              className="text-forest font-bold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded"
+            >
+              Register here
+            </Link>
+          </p>
+        </Card>
+
+        {/* Right: Mint Reassurance Panel */}
+        <Card variant="mint" className="lg:col-span-5 md:p-8 flex flex-col justify-between space-y-6">
+          <div className="space-y-4">
+            <div className="w-11 h-11 rounded-2xl bg-surface text-forest flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <Pill variant="neutral">Role-based access</Pill>
+            <h2 className="text-2xl font-bold text-ink tracking-tight">
+              Trusted surplus food coordination
+            </h2>
+            <p className="text-sm text-ink/80 leading-relaxed">
+              Every account routes straight to its workspace—whether you are posting surplus meals, claiming local pickups, or verifying partner NGOs.
+            </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg shadow-sm transition disabled:opacity-50 text-sm mt-2"
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-emerald-600 font-semibold hover:underline">
-            Register here
-          </Link>
-        </p>
+          <ul className="space-y-2.5 text-sm text-ink/85 pt-4 border-t border-forest/15">
+            <li className="flex items-start gap-2">
+              <Check className="w-4 h-4 text-forest mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <span>Donor addresses stay private until an NGO claims.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Check className="w-4 h-4 text-forest mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <span>Only admin-verified NGOs can accept donations.</span>
+            </li>
+          </ul>
+        </Card>
       </div>
     </div>
   );

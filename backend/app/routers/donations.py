@@ -1,25 +1,3 @@
-"""
-app/routers/donations.py  — Person B
-Spec Section 7: Donations & NGO routes.
-
-Routes owned here:
-  GET  /api/v1/donations              Browse available (NGO, ADMIN)
-  GET  /api/v1/donations/{id}         Detail view (access-controlled)
-  POST /api/v1/donations/{id}/accept  NGO accepts
-  POST /api/v1/donations/{id}/pickup  NGO marks picked-up
-  POST /api/v1/donations/{id}/distribute  NGO marks distributed
-  POST /api/v1/donations/{id}/complete    NGO or ADMIN marks complete
-
-NOT owned here (Person A — routers/donor.py):
-  POST /api/v1/donations              Create donation
-  GET  /api/v1/donations/mine         Donor's own list
-
-ROUTE ORDER: /mine must be registered before /{id}.
-When Person A's donor.py and this router are both mounted on the same
-prefix, FastAPI evaluates routes in registration order. Person A must
-include their router first (or the shared prefix must be on donor.py).
-See note at the bottom of this file.
-"""
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, Query
@@ -168,13 +146,3 @@ async def mark_completed(
         db=db,
         image_url=body.image_url if body else None,
     )
-
-
-# ---------------------------------------------------------------------------
-# NOTE ON ROUTE ORDER (spec Section 7, last paragraph)
-# ---------------------------------------------------------------------------
-# GET /api/v1/donations/mine  (Person A, donor.py) must be registered
-# BEFORE GET /api/v1/donations/{donation_id}  (this file).
-# In app/main.py, include Person A's donor router BEFORE this one, or
-# Person A must use a fully-qualified prefix (/api/v1/donations/mine)
-# on a separate APIRouter to avoid ambiguity.

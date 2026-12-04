@@ -1,14 +1,6 @@
-"""
-app/services/ngo_service.py — Person B
-Service functions and verification rules for the NGO/volunteer module.
-Spec Section 4.1, 5, 7.
-"""
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
-from app.services.donation_service import (
-    FoodShareAPIException,
-    list_ngo_donations,
-)
+from app.services.donation_service import FoodShareAPIException
 
 
 def is_ngo_verified(user: Dict[str, Any]) -> bool:

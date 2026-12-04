@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import ImageUploadField from '../../components/ImageUploadField';
-import { Utensils, AlertCircle, RotateCcw } from 'lucide-react';
+import { AlertCircle, RotateCcw } from 'lucide-react';
+import { Button, Card, FormField, Pill, SectionHeader, formInputClass } from '../../components/ui';
 
 export default function CreateDonation() {
   const { user } = useAuth();
@@ -76,7 +77,7 @@ export default function CreateDonation() {
 
   const handleChange = (e) => {
     const { name, type, value, checked } = e.target;
-    setFormData({ ...formData, [name]: type === 'checkbox' ? checked : value });
+    setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
   const handleSubmit = async (e) => {
@@ -127,62 +128,60 @@ export default function CreateDonation() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4">
-      <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-600">
-              <Utensils className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">List Surplus Food Donation</h1>
-              <p className="text-xs text-slate-500">Provide accurate details for collecting NGOs</p>
-            </div>
-          </div>
-          <button
-            type="button"
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <SectionHeader
+        as="h1"
+        pill="New listing"
+        title="Post surplus food"
+        description="Complete the steps below so a verified NGO can inspect and claim your donation."
+        actions={
+          <Button
+            variant="ghost"
+            size="md"
             onClick={handleRepeatLast}
-            disabled={repeating}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700"
+            loading={repeating}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{repeating ? 'Loading...' : 'Repeat Last Donation'}</span>
-          </button>
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            <span>{repeating ? 'Loading...' : 'Repeat last donation'}</span>
+          </Button>
+        }
+      />
+
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-danger/10 border border-danger/25 flex items-start gap-3 text-sm text-danger font-medium"
+        >
+          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{error}</span>
         </div>
+      )}
 
-        {error && (
-          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-center gap-2 text-sm text-rose-700">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Donation Title *
-            </label>
-            <input
-              type="text"
-              required
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              placeholder="e.g. Veg Pulao & Curry (40 plates)"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-            />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Step 1: Food details */}
+        <Card className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <Pill variant="neutral">Step 01 · Food details</Pill>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Food Type *
-              </label>
+          <FormField
+            label="Donation title"
+            name="title"
+            required
+            minLength={3}
+            maxLength={120}
+            value={formData.title}
+            onChange={handleChange}
+            placeholder="e.g. Veg Pulao & Curry (40 plates)"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <FormField label="Food type" required>
               <select
                 name="food_type"
                 value={formData.food_type}
                 onChange={handleChange}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                className={formInputClass}
               >
                 <option value="COOKED">Cooked</option>
                 <option value="PACKAGED">Packaged</option>
@@ -190,231 +189,203 @@ export default function CreateDonation() {
                 <option value="BAKERY">Bakery</option>
                 <option value="OTHER">Other</option>
               </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Quantity *
-              </label>
-              <input
-                type="number"
-                min="0.1"
-                step="any"
-                required
-                name="quantity"
-                value={formData.quantity}
-                onChange={handleChange}
-                placeholder="e.g. 25"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Unit *
-              </label>
+            </FormField>
+
+            <FormField
+              label="Quantity"
+              type="number"
+              min="0.1"
+              step="any"
+              required
+              name="quantity"
+              value={formData.quantity}
+              onChange={handleChange}
+              placeholder="e.g. 25"
+            />
+
+            <FormField label="Unit" required>
               <select
                 name="quantity_unit"
                 value={formData.quantity_unit}
                 onChange={handleChange}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                className={formInputClass}
               >
                 <option value="PLATES">Plates</option>
                 <option value="KG">Kg</option>
                 <option value="PACKETS">Packets</option>
                 <option value="ITEMS">Items</option>
               </select>
-            </div>
+            </FormField>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Description / Notes (Optional)
-            </label>
+          <FormField label="Description / notes (optional)">
             <textarea
               name="description"
               rows={2}
               value={formData.description}
               onChange={handleChange}
-              placeholder="Freshly prepared for a banquet. Stored in hot cases."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+              placeholder="Freshly prepared for a banquet. Stored in insulated containers."
+              className={formInputClass}
+            />
+          </FormField>
+        </Card>
+
+        {/* Step 2: Pickup and timing */}
+        <Card className="space-y-4">
+          <Pill variant="neutral">Step 02 · Pickup & timing</Pill>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              label="Available from"
+              type="datetime-local"
+              required
+              name="available_from"
+              value={formData.available_from}
+              onChange={handleChange}
+            />
+            <FormField
+              label="Expires at"
+              type="datetime-local"
+              required
+              name="expires_at"
+              value={formData.expires_at}
+              onChange={handleChange}
             />
           </div>
 
-          <ImageUploadField
-            label="Food Photo (Optional, max 3 MB)"
-            value={formData.food_image_url}
-            onChange={(url) => setFormData((prev) => ({ ...prev, food_image_url: url }))}
+          <FormField
+            label="Pickup street / landmark"
+            name="street"
+            required
+            hint="Hidden from browsing NGOs until your donation is accepted."
+            value={formData.street}
+            onChange={handleChange}
+            placeholder="Street address / Gate / Landmark"
           />
 
-          {/* Food Safety Checklist */}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
-            <h3 className="text-xs font-bold uppercase text-emerald-900 tracking-wider">
-              Freshness & Food Safety Declaration *
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
-                  Prepared / Packed At
-                </label>
-                <input
-                  type="datetime-local"
-                  name="prepared_at"
-                  value={formData.prepared_at}
-                  onChange={handleChange}
-                  className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
-                  Storage Condition
-                </label>
-                <select
-                  name="storage_type"
-                  value={formData.storage_type}
-                  onChange={handleChange}
-                  className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-xs"
-                >
-                  <option value="HOT">Hot / Insulated</option>
-                  <option value="COLD">Refrigerated / Cold</option>
-                  <option value="AMBIENT">Room Temperature / Dry</option>
-                </select>
-              </div>
-            </div>
-            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <FormField
+              label="City"
+              name="city"
+              required
+              value={formData.city}
+              onChange={handleChange}
+              placeholder="City"
+            />
+            <FormField
+              label="State"
+              name="state"
+              required
+              value={formData.state}
+              onChange={handleChange}
+              placeholder="State"
+            />
+            <FormField
+              label="Pincode"
+              name="pincode"
+              required
+              value={formData.pincode}
+              onChange={handleChange}
+              placeholder="Pincode"
+            />
+          </div>
+        </Card>
+
+        {/* Step 3: Safety checklist */}
+        <Card variant="mint" className="space-y-4">
+          <Pill variant="dark">Step 03 · Freshness & food safety</Pill>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              label="Prepared / packed at"
+              type="datetime-local"
+              name="prepared_at"
+              value={formData.prepared_at}
+              onChange={handleChange}
+            />
+            <FormField label="Storage condition">
+              <select
+                name="storage_type"
+                value={formData.storage_type}
+                onChange={handleChange}
+                className={formInputClass}
+              >
+                <option value="HOT">Hot / Insulated</option>
+                <option value="COLD">Refrigerated / Cold</option>
+                <option value="AMBIENT">Room Temperature / Dry</option>
+              </select>
+            </FormField>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <label className="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-2xl bg-surface/80 border border-forest/15 text-xs font-medium text-ink cursor-pointer">
               <input
                 type="checkbox"
                 name="within_safe_window"
                 checked={formData.within_safe_window}
                 onChange={handleChange}
-                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="w-4 h-4 rounded border-line text-forest focus:ring-forest"
               />
               <span>Food is freshly prepared / within safe consumption window</span>
             </label>
-            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+
+            <label className="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-2xl bg-surface/80 border border-forest/15 text-xs font-medium text-ink cursor-pointer">
               <input
                 type="checkbox"
                 name="hygienically_packed"
                 checked={formData.hygienically_packed}
                 onChange={handleChange}
-                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="w-4 h-4 rounded border-line text-forest focus:ring-forest"
               />
               <span>Food is hygienically packed in clean, sealed containers</span>
             </label>
-            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+
+            <label className="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-2xl bg-surface/80 border border-forest/15 text-xs font-medium text-ink cursor-pointer">
               <input
                 type="checkbox"
                 name="stored_safely"
                 checked={formData.stored_safely}
                 onChange={handleChange}
-                className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="w-4 h-4 rounded border-line text-forest focus:ring-forest"
               />
               <span>Stored at safe temperature until pickup</span>
             </label>
-            <input
-              type="text"
-              name="allergen_notes"
-              maxLength={300}
-              value={formData.allergen_notes}
-              onChange={handleChange}
-              placeholder="Allergen / dietary notes (e.g. Contains nuts, dairy, or 100% veg)"
-              className="w-full px-3 py-1.5 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 text-xs"
-            />
           </div>
 
-          {/* Timing */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Available From *
-              </label>
-              <input
-                type="datetime-local"
-                required
-                name="available_from"
-                value={formData.available_from}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Expires At *
-              </label>
-              <input
-                type="datetime-local"
-                required
-                name="expires_at"
-                value={formData.expires_at}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-              />
-            </div>
-          </div>
+          <FormField
+            label="Allergen / dietary notes (optional)"
+            name="allergen_notes"
+            maxLength={300}
+            value={formData.allergen_notes}
+            onChange={handleChange}
+            placeholder="e.g. Contains nuts, dairy, or 100% vegetarian"
+          />
+        </Card>
 
-          {/* Pickup Address */}
-          <div className="border-t border-slate-100 pt-4">
-            <h3 className="text-xs font-bold uppercase text-slate-500 tracking-wider mb-2">
-              Pickup Location
-            </h3>
-            <div className="space-y-3">
-              <input
-                type="text"
-                required
-                name="street"
-                value={formData.street}
-                onChange={handleChange}
-                placeholder="Street Address / Gate / Landmark"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-              />
-              <div className="grid grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="City"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-                <input
-                  type="text"
-                  required
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="State"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-                <input
-                  type="text"
-                  required
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="Pincode"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-              </div>
-            </div>
-          </div>
+        {/* Step 4: Photo & publish */}
+        <Card className="space-y-5">
+          <Pill variant="neutral">Step 04 · Photo & publish</Pill>
 
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
+          <ImageUploadField
+            label="Food photo (optional, max 3 MB)"
+            value={formData.food_image_url}
+            onChange={(url) => setFormData((prev) => ({ ...prev, food_image_url: url }))}
+          />
+
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-line">
+            <Button
+              variant="ghost"
+              size="lg"
               onClick={() => navigate('/donor')}
-              className="flex-1 py-2.5 border border-slate-300 rounded-lg text-slate-700 font-semibold hover:bg-slate-50 text-sm"
             >
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow-sm transition disabled:opacity-50 text-sm"
-            >
-              {loading ? 'Publishing...' : 'Publish Donation'}
-            </button>
+            </Button>
+            <Button type="submit" variant="primary" size="lg" loading={loading}>
+              {loading ? 'Publishing...' : 'Publish donation'}
+            </Button>
           </div>
-        </form>
-      </div>
+        </Card>
+      </form>
     </div>
   );
 }

@@ -3,12 +3,14 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 
 // Pages
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Profile from './pages/Profile';
 
 // Donor Pages
 import DonorDashboard from './pages/donor/DonorDashboard';
@@ -29,14 +31,19 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+          <div className="min-h-screen flex flex-col bg-paper text-ink">
             <Navbar />
-            <main className="flex-1 pb-16">
+            <main className="flex-1">
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+
+                {/* Shared Authenticated Profile Route */}
+                <Route element={<ProtectedRoute allowedRoles={['DONOR', 'NGO', 'ADMIN']} />}>
+                  <Route path="/profile" element={<Profile />} />
+                </Route>
 
                 {/* Donor Routes */}
                 <Route element={<ProtectedRoute allowedRoles={['DONOR']} />}>
@@ -62,6 +69,7 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
+            <Footer />
           </div>
         </ToastProvider>
       </AuthProvider>

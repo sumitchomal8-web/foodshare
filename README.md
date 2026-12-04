@@ -12,11 +12,11 @@ FoodShare connects three primary stakeholder roles:
 - **ADMIN:** Oversee platform activity, review and verify NGO registrations, manage user permissions, and monitor real-time food rescue analytics.
 
 ### Architecture Stack
-* **Backend:** Python 3.12+ · FastAPI · Motor (Async MongoDB Atlas Driver) · JWT Authentication · Bcrypt
+* **Backend:** Python 3.14+ · FastAPI · Motor (Async MongoDB Atlas Driver) · JWT Authentication · Bcrypt
 * **Frontend:** React 18 · Vite 5 · Tailwind CSS v3 · React Router DOM v6 · Lucide React
 * **Database:** MongoDB Atlas (or local MongoDB 7.0 via Docker) with database name `foodshare`
 * **Containerization:** Docker & Docker Compose
-* **Documentation & SSOT:** [`docs/master_spec (1).md`](docs/master_spec%20(1).md) · [`docs/person_b_work_log.md`](docs/person_b_work_log.md)
+* **Documentation & SSOT:** [`docs/master_spec (1).md`](docs/master_spec%20(1).md) · [`docs/SPEC_CHANGE_REQUESTS.md`](docs/SPEC_CHANGE_REQUESTS.md) · [`docs/VIVA_NOTES.md`](docs/VIVA_NOTES.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/person_b_work_log.md`](docs/person_b_work_log.md)
 
 ---
 
@@ -65,14 +65,14 @@ Open [http://localhost:3000](http://localhost:3000). The dev server automaticall
 
 ## 3. Running Backend Tests
 
-The backend test suite contains **62 unit and integration tests** testing all status transitions, atomic acceptance, access control, admin functions, and authentication.
+The backend test suite contains **81 unit and integration tests** testing status transitions, atomic acceptance, proof image uploads (Cloudinary, 3 MB limit), FSSAI safety checklist & registration validation, unclaimed address privacy, urgency sorting, auto-expiry, access control, admin self-deactivation protection, admin analytics, and authentication.
 
 ```bash
 cd backend
 uv run pytest tests/ -v
 ```
 
-All 62 tests pass in ~4 seconds.
+All 81 tests pass.
 
 ---
 
@@ -82,10 +82,10 @@ When running `scripts/seed.py`, the following demo accounts are created:
 
 | Role | Email | Password | Details |
 |---|---|---|---|
-| **ADMIN** | `admin@foodshare.org` | `AdminPass123!` | Platform administrator |
-| **NGO (Verified)** | `feedindia@ngo.org` | `NgoPass123!` | Verified organization; can accept donations |
-| **NGO (Pending)** | `hope@volunteer.org` | `HopePass123!` | Pending verification; browse-only until verified |
-| **DONOR** | `taj_caterers@donor.org` | `DonorPass123!` | Sample restaurant donor with active listing |
+| **ADMIN** | `admin@foodshare.org` | `FoodShare@2026` | Platform administrator |
+| **NGO (Verified)** | `feedindia@ngo.org` | `FoodShare@2026` | Verified organization; can accept donations |
+| **NGO (Pending)** | `hope@volunteer.org` | `FoodShare@2026` | Pending verification; browse-only until verified |
+| **DONOR** | `taj_caterers@donor.org` | `FoodShare@2026` | Sample restaurant donor with active listing |
 
 ---
 
@@ -109,5 +109,5 @@ foodshare/
     ├── .env.example
     ├── scripts/seed.py      # Database seeding script
     ├── app/                 # FastAPI routers, services, schemas, and utils
-    └── tests/               # 62 unit & API integration test cases
+    └── tests/               # 81 unit & API integration test cases
 ```

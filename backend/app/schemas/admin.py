@@ -1,18 +1,9 @@
-"""
-app/schemas/admin.py  — Person B
-Pydantic models for admin-facing request/response payloads.
-Spec Section 7: Admin routes.
-"""
 from datetime import datetime
 from enum import Enum
-from typing import Optional, List
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict
 
-
-# ---------------------------------------------------------------------------
-# Enums (mirrored from spec Section 4.1 for user-facing serialization)
-# ---------------------------------------------------------------------------
 
 class UserRole(str, Enum):
     DONOR = "DONOR"
@@ -26,10 +17,6 @@ class VerificationStatus(str, Enum):
     REJECTED = "REJECTED"
 
 
-# ---------------------------------------------------------------------------
-# Sub-schemas
-# ---------------------------------------------------------------------------
-
 class AddressOut(BaseModel):
     street: str
     city: str
@@ -41,14 +28,11 @@ class NgoProfileOut(BaseModel):
     organization_name: str
     org_type: str
     registration_number: Optional[str] = None
+    fssai_registration_number: Optional[str] = None
     verification_status: VerificationStatus
-    verified_by: Optional[str] = None   # admin user id string
+    verified_by: Optional[str] = None
     verified_at: Optional[datetime] = None
 
-
-# ---------------------------------------------------------------------------
-# User response (admin view — no password_hash)
-# ---------------------------------------------------------------------------
 
 class UserAdminResponse(BaseModel):
     id: str
@@ -59,8 +43,8 @@ class UserAdminResponse(BaseModel):
     address: AddressOut
     ngo_profile: Optional[NgoProfileOut] = None
     is_active: bool
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -72,26 +56,17 @@ class PaginatedUsersResponse(BaseModel):
     limit: int
 
 
-# ---------------------------------------------------------------------------
-# Request bodies
-# ---------------------------------------------------------------------------
-
 class UserStatusUpdate(BaseModel):
-    """PATCH /admin/users/{id}/status"""
     is_active: bool
 
 
 class NgoVerificationRequest(BaseModel):
-    """POST /admin/ngos/{id}/verify"""
     approve: bool
 
 
-# ---------------------------------------------------------------------------
-# Stats / analytics response
-# ---------------------------------------------------------------------------
-
 class DonationStats(BaseModel):
     total: int
+    active: int = 0
     available: int
     accepted: int
     picked_up: int
@@ -99,9 +74,12 @@ class DonationStats(BaseModel):
     completed: int
     cancelled: int
     expired: int
+    completed_quantity: float = 0
+    by_food_type: Dict[str, int] = {}
+    by_city: Dict[str, dict] = {}
 
 
 class PlatformStats(BaseModel):
-    users: dict           # {total, donors, ngos, verified_ngos, admins}
+    users: dict
     donations: DonationStats
     computed_at: datetime

@@ -31,15 +31,25 @@ frontend/
     ├── api/
     │   └── client.js       # Typed API client matching Master Spec endpoints
     ├── context/
-    │   └── AuthContext.jsx # Global auth state, JWT storage, role verification
+    │   ├── AuthContext.jsx # Global auth state, JWT storage, 401 handler, role verification
+    │   └── ToastContext.jsx # Global toast notifications
+    ├── utils/
+    │   └── formatters.js   # Date and expiry countdown formatters
     ├── components/
-    │   ├── Navbar.jsx      # Role-aware top navigation bar
+    │   ├── ui/             # Shared editorial design system (Button, Card, Pill, StatusBadge, FormField, Skeleton, EmptyState, StatusJourney, SectionHeader)
+    │   ├── Footer.jsx      # Dark rounded-top editorial footer
+    │   ├── ImageUploadField.jsx # Cloudinary photo upload widget (3 MB max)
+    │   ├── ImageWithFallback.jsx # Image slot with lazy loading & Lucide fallback
+    │   ├── Navbar.jsx      # Role-aware top navigation bar with mobile drawer
+    │   ├── Pagination.jsx  # Accessible page navigation controls
+    │   ├── ProofThumbnails.jsx # Lightbox thumbnails for donor, pickup & delivery photos
     │   ├── ProtectedRoute.jsx # Role-based access control route wrapper
-    │   └── StatusBadge.jsx # Universal status pill for donations & verification
+    │   └── StatusBadge.jsx # Re-export of ui/StatusBadge
     └── pages/
         ├── Home.jsx        # Landing page with mission pillars
         ├── Login.jsx       # Email & password authentication
         ├── Register.jsx    # Dual-role registration (Donor vs NGO/Volunteer)
+        ├── Profile.jsx     # Shared authenticated profile & NGO verification status page
         ├── donor/
         │   ├── DonorDashboard.jsx # Donor's active & past donations, cancel action
         │   └── CreateDonation.jsx # Surplus food post form with location pre-fill

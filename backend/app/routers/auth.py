@@ -1,11 +1,6 @@
-"""
-app/routers/auth.py  — Person A
-Spec Section 7: POST /api/v1/auth/register  and  POST /api/v1/auth/login
-"""
 from datetime import datetime, timezone
 
-from bson import ObjectId
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from app.database import db
 from app.schemas.user import LoginRequest, RegisterRequest, TokenResponse, UserResponse
@@ -19,6 +14,9 @@ def _serialize_user(doc: dict) -> dict:
     out = dict(doc)
     out["id"] = str(out.pop("_id"))
     out.pop("password_hash", None)
+    out.setdefault("is_active", True)
+    if not out.get("updated_at"):
+        out["updated_at"] = out.get("created_at")
     if out.get("ngo_profile") and out["ngo_profile"].get("verified_by"):
         out["ngo_profile"]["verified_by"] = str(out["ngo_profile"]["verified_by"])
     return out

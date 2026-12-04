@@ -7,8 +7,12 @@ export default function ProtectedRoute({ allowedRoles }) {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600"></div>
+      <div
+        role="status"
+        aria-label="Loading workspace"
+        className="flex justify-center items-center min-h-[50vh]"
+      >
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-forest" />
       </div>
     );
   }

@@ -1,3 +1,4 @@
+import inspect
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set
 from bson import ObjectId
@@ -252,6 +253,32 @@ def apply_status_transition(
 # ==============================================================================
 # Async MongoDB Database Operations (Person B)
 # ==============================================================================
+
+async def expire_stale_donations(db=default_db) -> None:
+    """Mark all AVAILABLE donations whose expires_at has passed as EXPIRED."""
+    now = datetime.now(timezone.utc)
+    res = db.donations.update_many(
+        {
+            "status": DonationStatus.AVAILABLE.value,
+            "expires_at": {"$lte": now},
+        },
+        {
+            "$set": {
+                "status": DonationStatus.EXPIRED.value,
+                "updated_at": now,
+            },
+            "$push": {
+                "status_history": {
+                    "status": DonationStatus.EXPIRED.value,
+                    "changed_by": "system",
+                    "changed_at": now,
+                }
+            },
+        },
+    )
+    if inspect.isawaitable(res):
+        await res
+
 
 async def get_raw_donation_or_404(donation_id: str, db=default_db) -> Dict[str, Any]:
     """
@@ -563,6 +590,8 @@ async def list_donations(
             detail="Only NGOs and administrators can browse donations."
         )
 
+    await expire_stale_donations(db)
+
     limit = min(max(1, limit), 100)
     page = max(1, page)
     skip = (page - 1) * limit
@@ -618,6 +647,8 @@ async def list_ngo_donations(
         )
 
     actor_id = to_object_id(actor.get("_id") or actor.get("id"))
+    await expire_stale_donations(db)
+
     limit = min(max(1, limit), 100)
     page = max(1, page)
     skip = (page - 1) * limit
