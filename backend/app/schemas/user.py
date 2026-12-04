@@ -5,7 +5,7 @@ Pydantic models for auth and user/profile routes.
 from datetime import datetime
 from enum import Enum
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator, model_validator
 
 
 class UserRole(str, Enum):
@@ -26,10 +26,23 @@ class AddressIn(BaseModel):
 
 
 class NgoProfileIn(BaseModel):
-    organization_name: str
+    organization_name: str = Field(..., min_length=1)
     org_type: OrgType
     registration_number: Optional[str] = None
     fssai_registration_number: Optional[str] = Field(default=None, pattern=r"^\d{14}$")
+
+    @field_validator("organization_name", mode="before")
+    @classmethod
+    def strip_organization_name(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("registration_number", mode="before")
+    @classmethod
+    def empty_registration_to_none(cls, v):
+        if isinstance(v, str):
+            stripped = v.strip()
+            return stripped if stripped else None
+        return v
 
     @field_validator("fssai_registration_number", mode="before")
     @classmethod
@@ -37,6 +50,12 @@ class NgoProfileIn(BaseModel):
         if isinstance(v, str) and not v.strip():
             return None
         return v.strip() if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def require_registration_for_ngo(self):
+        if self.org_type == OrgType.NGO and not self.registration_number:
+            raise ValueError("registration_number is required when org_type is NGO.")
+        return self
 
 
 class RegisterRequest(BaseModel):
@@ -68,7 +87,7 @@ class UserResponse(BaseModel):
     address:    AddressIn
     ngo_profile: Optional[dict] = None
     is_active:  bool
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

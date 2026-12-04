@@ -1,13 +1,5 @@
-"""
-app/services/admin_service.py  — Person B
-Business logic for admin user management and NGO verification.
-Spec Section 7: Admin routes.
-
-All functions receive the raw Motor `db` as a parameter so they are
-independently testable without touching the global database handle.
-"""
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from bson import ObjectId
 
@@ -25,6 +17,9 @@ def _ser_user(doc: Dict[str, Any]) -> Dict[str, Any]:
     out = dict(doc)
     out["id"] = str(out.pop("_id"))
     out.pop("password_hash", None)          # never return hash
+    out.setdefault("is_active", True)
+    if not out.get("updated_at"):
+        out["updated_at"] = out.get("created_at")
     if out.get("ngo_profile"):
         ngo = dict(out["ngo_profile"])
         if ngo.get("verified_by"):
@@ -96,6 +91,14 @@ async def set_user_active(
 
     if not ObjectId.is_valid(target_user_id):
         raise FoodShareAPIException(404, "NOT_FOUND", "User not found.")
+
+    actor_id = str(actor.get("_id") or actor.get("id") or "")
+    if not is_active and actor_id == target_user_id:
+        raise FoodShareAPIException(
+            400,
+            "CANNOT_DEACTIVATE_SELF",
+            "You cannot deactivate your own admin account.",
+        )
 
     now = datetime.now(timezone.utc)
     result = await db.users.find_one_and_update(

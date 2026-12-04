@@ -5,6 +5,26 @@
 
 const API_BASE = '/api/v1';
 
+function formatErrorDetail(rawDetail) {
+  if (typeof rawDetail === 'string') {
+    return rawDetail;
+  }
+  if (Array.isArray(rawDetail)) {
+    const formatted = rawDetail
+      .map((item) => {
+        const parts = Array.isArray(item?.loc)
+          ? item.loc.filter((part) => part !== 'body')
+          : [];
+        const field = parts.length > 0 ? String(parts[parts.length - 1]) : 'field';
+        const msg = item?.msg || 'Invalid value';
+        return `${field}: ${msg}`;
+      })
+      .join('; ');
+    return formatted || 'Something went wrong. Please try again.';
+  }
+  return 'Something went wrong. Please try again.';
+}
+
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('foodshare_token');
   const isFormData = options.body instanceof FormData;
@@ -26,10 +46,19 @@ async function request(endpoint, options = {}) {
   const data = isJson ? await response.json() : null;
 
   if (!response.ok) {
-    const error = new Error(data?.detail || 'Request failed');
+    if (response.status === 401 && endpoint !== '/auth/login') {
+      localStorage.removeItem('foodshare_token');
+      window.dispatchEvent(new CustomEvent('foodshare:unauthorized'));
+    }
+    const rawDetail = data?.detail;
+    const message = formatErrorDetail(rawDetail);
+    const error = new Error(message);
     error.status = response.status;
     error.code = data?.code || 'ERROR';
-    error.detail = data?.detail || 'An unknown error occurred';
+    error.detail = message;
+    if (Array.isArray(rawDetail)) {
+      error.errors = rawDetail;
+    }
     throw error;
   }
 

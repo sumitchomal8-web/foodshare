@@ -1,18 +1,4 @@
-"""
-app/routers/donor.py  — Person A
-Spec Section 7: Donor routes.
-
-  POST /api/v1/donations        Create a donation
-  GET  /api/v1/donations/mine   Donor's own donations (paginated)
-  PUT  /api/v1/donations/{id}   Edit donation (AVAILABLE only)
-  POST /api/v1/donations/{id}/cancel  Cancel donation (AVAILABLE only)
-
-IMPORTANT: This router is registered in main.py BEFORE donations.py
-(Person B's) so that GET /api/v1/donations/mine is matched before
-GET /api/v1/donations/{donation_id}.
-"""
 from datetime import datetime, timezone
-from typing import Optional
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, Query
@@ -27,6 +13,7 @@ from app.schemas.donation import (
 )
 from app.services.donation_service import (
     FoodShareAPIException,
+    expire_stale_donations,
     serialize_donation,
     transition_donation_status,
 )
@@ -41,8 +28,12 @@ async def create_donation(
     current_user: dict = Depends(require_role("DONOR")),
 ):
     now = datetime.now(timezone.utc)
-    if body.expires_at <= body.available_from:
+    exp = body.expires_at if body.expires_at.tzinfo else body.expires_at.replace(tzinfo=timezone.utc)
+    avail = body.available_from if body.available_from.tzinfo else body.available_from.replace(tzinfo=timezone.utc)
+    if exp <= avail:
         raise FoodShareAPIException(400, "VALIDATION_ERROR", "expires_at must be after available_from.")
+    if exp <= now:
+        raise FoodShareAPIException(400, "VALIDATION_ERROR", "expires_at must be in the future.")
 
     safety_data = body.safety_checklist.model_dump() if body.safety_checklist else None
     if safety_data and safety_data.get("safe_to_eat_declared") and not safety_data.get("declared_at"):
@@ -91,6 +82,7 @@ async def my_donations(
     limit: int = Query(20, ge=1, le=100),
     current_user: dict = Depends(require_role("DONOR")),
 ):
+    await expire_stale_donations(db)
     limit = min(max(1, limit), 100)
     skip  = (page - 1) * limit
     query = {"donor_id": current_user["_id"]}
@@ -109,6 +101,8 @@ async def update_donation(
     if not ObjectId.is_valid(donation_id):
         raise FoodShareAPIException(404, "NOT_FOUND", "Donation not found.")
 
+    await expire_stale_donations(db)
+
     doc = await db.donations.find_one({
         "_id":      ObjectId(donation_id),
         "donor_id": current_user["_id"],
@@ -117,19 +111,29 @@ async def update_donation(
     if not doc:
         raise FoodShareAPIException(404, "NOT_FOUND", "Donation not found or not editable.")
 
+    raw_updates = body.model_dump(exclude_unset=True)
+
+    if raw_updates.get("available_from") is not None or raw_updates.get("expires_at") is not None:
+        avail = raw_updates.get("available_from") or doc["available_from"]
+        exp = raw_updates.get("expires_at") or doc["expires_at"]
+        if isinstance(avail, str):
+            avail = datetime.fromisoformat(avail.replace("Z", "+00:00"))
+        if isinstance(exp, str):
+            exp = datetime.fromisoformat(exp.replace("Z", "+00:00"))
+        avail = avail if avail.tzinfo else avail.replace(tzinfo=timezone.utc)
+        exp = exp if exp.tzinfo else exp.replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+        if exp <= avail:
+            raise FoodShareAPIException(400, "VALIDATION_ERROR", "expires_at must be after available_from.")
+        if exp <= now:
+            raise FoodShareAPIException(400, "VALIDATION_ERROR", "expires_at must be in the future.")
+
+    clearable_fields = {"description", "food_image_url"}
     updates: dict = {"updated_at": datetime.now(timezone.utc)}
-    for field in ("title", "food_type", "quantity", "quantity_unit", "description", "food_image_url"):
-        val = getattr(body, field)
-        if val is not None:
-            updates[field] = val.value if hasattr(val, "value") else val
-    if body.pickup_address is not None:
-        updates["pickup_address"] = body.pickup_address.model_dump()
-    if body.safety_checklist is not None:
-        updates["safety_checklist"] = body.safety_checklist.model_dump()
-    if body.available_from is not None:
-        updates["available_from"] = body.available_from
-    if body.expires_at is not None:
-        updates["expires_at"] = body.expires_at
+    for field, val in raw_updates.items():
+        if val is None and field not in clearable_fields:
+            continue
+        updates[field] = val.value if hasattr(val, "value") else val
 
     updated = await db.donations.find_one_and_update(
         {"_id": ObjectId(donation_id)},
@@ -142,7 +146,7 @@ async def update_donation(
 @router.post("/{donation_id}/cancel", response_model=DonationResponse)
 async def cancel_donation(
     donation_id: str,
-    current_user: dict = Depends(require_role("DONOR")),
+    current_user: dict = Depends(require_role("DONOR", "ADMIN")),
 ):
     return await transition_donation_status(
         donation_id=donation_id,

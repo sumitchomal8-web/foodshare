@@ -3,6 +3,25 @@ import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react'
 
 const ToastContext = createContext(null);
 
+const TOAST_STYLES = {
+  success: {
+    border: 'border-forest/25 bg-surface',
+    icon: <CheckCircle2 className="w-5 h-5 text-forest flex-shrink-0" aria-hidden="true" />,
+  },
+  error: {
+    border: 'border-danger/30 bg-surface',
+    icon: <AlertCircle className="w-5 h-5 text-danger flex-shrink-0" aria-hidden="true" />,
+  },
+  warning: {
+    border: 'border-warn-text/30 bg-warn',
+    icon: <AlertTriangle className="w-5 h-5 text-warn-text flex-shrink-0" aria-hidden="true" />,
+  },
+  info: {
+    border: 'border-line bg-surface',
+    icon: <Info className="w-5 h-5 text-forest flex-shrink-0" aria-hidden="true" />,
+  },
+};
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -10,53 +29,53 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((message, type = 'info', duration = 3500) => {
-    const id = Date.now() + Math.random().toString(36).substring(2, 7);
-    setToasts((prev) => [...prev, { id, message, type }]);
+  const showToast = useCallback(
+    (message, type = 'info', duration = 3500) => {
+      const id = Date.now() + Math.random().toString(36).substring(2, 7);
+      const safeMessage =
+        typeof message === 'string' ? message : 'Action completed.';
+      setToasts((prev) => [...prev, { id, message: safeMessage, type }]);
 
-    if (duration > 0) {
-      setTimeout(() => {
-        removeToast(id);
-      }, duration);
-    }
-  }, [removeToast]);
-
-  const toastIcons = {
-    success: <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />,
-    error: <AlertCircle className="w-5 h-5 text-rose-500 flex-shrink-0" />,
-    warning: <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0" />,
-    info: <Info className="w-5 h-5 text-blue-500 flex-shrink-0" />,
-  };
-
-  const toastBorders = {
-    success: 'border-emerald-200 bg-white',
-    error: 'border-rose-200 bg-white',
-    warning: 'border-amber-200 bg-white',
-    info: 'border-blue-200 bg-white',
-  };
+      if (duration > 0) {
+        setTimeout(() => {
+          removeToast(id);
+        }, duration);
+      }
+    },
+    [removeToast]
+  );
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Floating Toast Container */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`pointer-events-auto flex items-start justify-between gap-3 p-4 rounded-xl border shadow-lg transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 ${toastBorders[t.type] || 'border-slate-200 bg-white'}`}
-          >
-            <div className="flex items-start gap-2.5">
-              {toastIcons[t.type] || toastIcons.info}
-              <p className="text-xs font-medium text-slate-800 leading-snug pt-0.5">{t.message}</p>
-            </div>
-            <button
-              onClick={() => removeToast(t.id)}
-              className="text-slate-400 hover:text-slate-600 transition -mr-1 -mt-1 p-1"
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      >
+        {toasts.map((t) => {
+          const style = TOAST_STYLES[t.type] || TOAST_STYLES.info;
+          return (
+            <div
+              key={t.id}
+              role="status"
+              className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border shadow-lg animate-fade-up ${style.border}`}
             >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
+              <div className="flex items-start gap-2.5">
+                <div className="mt-0.5">{style.icon}</div>
+                <p className="text-xs font-semibold text-ink leading-snug">{t.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeToast(t.id)}
+                aria-label="Dismiss notification"
+                className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded-full text-ink-soft hover:text-ink hover:bg-paper transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

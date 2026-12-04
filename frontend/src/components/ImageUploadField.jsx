@@ -47,8 +47,8 @@ export default function ImageUploadField({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label className="block text-xs font-semibold text-slate-700 uppercase">
-          {label} {required && '*'}
+        <label className="block text-xs font-bold text-ink tracking-wide">
+          {label} {required && <span className="text-danger">*</span>}
         </label>
       )}
 
@@ -57,27 +57,29 @@ export default function ImageUploadField({
           <img
             src={value}
             alt={label || 'Uploaded proof'}
-            className={`${compact ? 'h-24 w-36' : 'h-36 w-56'} rounded-lg object-cover border border-slate-200`}
+            loading="lazy"
+            className={`${compact ? 'h-24 w-36' : 'h-36 w-56'} rounded-2xl object-cover border border-line`}
           />
           <button
             type="button"
             onClick={() => onChange('')}
+            aria-label="Remove uploaded image"
             title="Remove image"
-            className="absolute -top-2 -right-2 rounded-full bg-rose-600 p-1 text-white shadow hover:bg-rose-700"
+            className="absolute -top-2 -right-2 inline-flex items-center justify-center min-h-[32px] min-w-[32px] rounded-full bg-danger p-1.5 text-white shadow hover:bg-danger/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-600 hover:border-emerald-500 hover:bg-emerald-50/40 transition">
+        <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-paper px-4 py-3 text-xs font-semibold text-ink-soft hover:border-forest hover:bg-mint/30 hover:text-ink transition focus-within:ring-2 focus-within:ring-forest">
           {uploading ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-              <span>Uploading to cloud...</span>
+              <Loader2 className="w-4 h-4 animate-spin text-forest" aria-hidden="true" />
+              <span>Uploading photo...</span>
             </>
           ) : (
             <>
-              <Camera className="w-4 h-4 text-emerald-600" />
+              <Camera className="w-4 h-4 text-forest" aria-hidden="true" />
               <span>Upload Photo (JPG/PNG/WEBP, max 3 MB)</span>
             </>
           )}
@@ -86,12 +88,12 @@ export default function ImageUploadField({
             accept="image/jpeg,image/png,image/webp"
             onChange={handleFileChange}
             disabled={uploading}
-            className="hidden"
+            className="sr-only"
           />
         </label>
       )}
 
-      {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
+      {error && <p className="text-xs text-danger font-medium">{error}</p>}
     </div>
   );
 }

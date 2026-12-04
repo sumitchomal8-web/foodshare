@@ -1,17 +1,3 @@
-"""
-app/routers/admin.py  — Person B
-Spec Section 7: Admin routes.
-
-Routes owned here:
-  GET   /api/v1/admin/users                  List all users (filter: role, is_active)
-  PATCH /api/v1/admin/users/{id}/status      Activate / deactivate a user
-  GET   /api/v1/admin/ngos/pending           List pending NGO verifications
-  POST  /api/v1/admin/ngos/{id}/verify       Approve / reject an NGO
-  GET   /api/v1/admin/donations              List all donations (filter: status, city, food_type)
-  GET   /api/v1/admin/stats                  Platform statistics
-
-All routes require role ADMIN, enforced via require_role("ADMIN").
-"""
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query

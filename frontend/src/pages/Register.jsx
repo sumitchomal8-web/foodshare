@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Utensils, AlertCircle } from 'lucide-react';
+import { AlertCircle, Check, Truck, Utensils } from 'lucide-react';
+import { Button, Card, FormField, Pill, SectionHeader, formInputClass } from '../components/ui';
 
 export default function Register() {
   const [role, setRole] = useState('DONOR'); // 'DONOR' | 'NGO'
@@ -27,7 +28,7 @@ export default function Register() {
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e) => {
@@ -71,244 +72,251 @@ export default function Register() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4">
-      <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-        <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold text-slate-900">Create an Account</h2>
-          <p className="text-sm text-slate-500 mt-1">Select your role to get started</p>
-        </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left: Registration Form */}
+        <Card className="lg:col-span-8 md:p-8 space-y-6">
+          <SectionHeader
+            as="h1"
+            pill="Get started"
+            title="Create your account"
+            description="Choose your role below and enter your contact details."
+          />
 
-        {/* Role Selector Tabs */}
-        <div className="flex rounded-lg bg-slate-100 p-1 mb-6">
-          <button
-            type="button"
-            onClick={() => setRole('DONOR')}
-            className={`flex-1 py-2 text-sm font-semibold rounded-md transition ${
-              role === 'DONOR'
-                ? 'bg-white text-emerald-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Food Donor
-          </button>
-          <button
-            type="button"
-            onClick={() => setRole('NGO')}
-            className={`flex-1 py-2 text-sm font-semibold rounded-md transition ${
-              role === 'NGO'
-                ? 'bg-white text-emerald-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            NGO / Volunteer
-          </button>
-        </div>
+          {/* Role Toggle: Two Large Selectable Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label="Account role">
+            <button
+              type="button"
+              aria-pressed={role === 'DONOR'}
+              onClick={() => setRole('DONOR')}
+              className={`min-h-[72px] p-4 rounded-2xl border text-left transition flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
+                role === 'DONOR'
+                  ? 'bg-mint border-forest/40 text-ink shadow-sm'
+                  : 'bg-paper border-line text-ink-soft hover:text-ink'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-surface text-forest flex items-center justify-center flex-shrink-0">
+                <Utensils className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-ink">Food Donor</p>
+                <p className="text-xs text-ink-soft mt-0.5">Post surplus meals from kitchens or events</p>
+              </div>
+            </button>
 
-        {error && (
-          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg flex items-center gap-2 text-sm text-rose-700">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{error}</span>
+            <button
+              type="button"
+              aria-pressed={role === 'NGO'}
+              onClick={() => setRole('NGO')}
+              className={`min-h-[72px] p-4 rounded-2xl border text-left transition flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
+                role === 'NGO'
+                  ? 'bg-mint border-forest/40 text-ink shadow-sm'
+                  : 'bg-paper border-line text-ink-soft hover:text-ink'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-surface text-forest flex items-center justify-center flex-shrink-0">
+                <Truck className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-ink">NGO / Volunteer</p>
+                <p className="text-xs text-ink-soft mt-0.5">Collect and distribute verified rescues</p>
+              </div>
+            </button>
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Full Name *
-              </label>
-              <input
-                type="text"
-                required
+          {error && (
+            <div
+              role="alert"
+              className="p-4 rounded-2xl bg-danger/10 border border-danger/25 flex items-start gap-3 text-sm text-danger font-medium"
+            >
+              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField
+                label="Full name"
                 name="name"
+                required
+                autoComplete="name"
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="Your full name"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Email Address *
-              </label>
-              <input
+              <FormField
+                label="Email address"
                 type="email"
-                required
                 name="email"
+                required
+                autoComplete="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="name@example.com"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
               />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Password (min 8 chars) *
-              </label>
-              <input
+              <FormField
+                label="Password"
                 type="password"
+                name="password"
                 required
                 minLength={8}
-                name="password"
+                autoComplete="new-password"
+                hint="Minimum 8 characters"
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Phone Number *
-              </label>
-              <input
+              <FormField
+                label="Phone number"
                 type="tel"
-                required
                 name="phone"
+                required
+                autoComplete="tel"
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="+91 9876543210"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
               />
             </div>
-          </div>
 
-          {/* Address */}
-          <div className="border-t border-slate-100 pt-4">
-            <h3 className="text-xs font-bold uppercase text-slate-500 tracking-wider mb-2">
-              Address Details
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <input
-                  type="text"
-                  required
-                  name="street"
-                  value={formData.street}
-                  onChange={handleChange}
-                  placeholder="Street / Locality"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
+            <div className="pt-4 border-t border-line space-y-4">
+              <h2 className="text-sm font-bold text-ink">Address details</h2>
+              <FormField
+                label="Street / locality"
+                name="street"
+                required
+                autoComplete="street-address"
+                value={formData.street}
+                onChange={handleChange}
+                placeholder="Building, street, or landmark"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <FormField
+                  label="City"
                   name="city"
+                  required
+                  autoComplete="address-level2"
                   value={formData.city}
                   onChange={handleChange}
-                  placeholder="City"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                  placeholder="Bengaluru"
                 />
-                <input
-                  type="text"
-                  required
+                <FormField
+                  label="State"
                   name="state"
+                  required
+                  autoComplete="address-level1"
                   value={formData.state}
                   onChange={handleChange}
-                  placeholder="State"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                  placeholder="Karnataka"
                 />
-                <input
-                  type="text"
-                  required
+                <FormField
+                  label="Pincode"
                   name="pincode"
+                  required
+                  minLength={4}
+                  autoComplete="postal-code"
                   value={formData.pincode}
                   onChange={handleChange}
-                  placeholder="Pincode"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                  placeholder="560001"
                 />
               </div>
             </div>
-          </div>
 
-          {/* NGO Profile Section */}
-          {role === 'NGO' && (
-            <div className="border-t border-slate-100 pt-4 bg-emerald-50/50 p-4 rounded-xl border border-emerald-100">
-              <h3 className="text-xs font-bold uppercase text-emerald-800 tracking-wider mb-3">
-                NGO / Volunteer Profile
-              </h3>
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                    Organization / Group Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    name="organization_name"
-                    value={formData.organization_name}
-                    onChange={handleChange}
-                    placeholder="e.g. Feeding India Foundation"
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-                  />
+            {role === 'NGO' && (
+              <div className="rounded-3xl bg-mint/50 border border-forest/20 p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-ink">NGO / Volunteer details</h2>
+                  <Pill variant="neutral">Admin verified</Pill>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                      Organization Type *
-                    </label>
+
+                <FormField
+                  label="Organization / group name"
+                  name="organization_name"
+                  required
+                  autoComplete="organization"
+                  value={formData.organization_name}
+                  onChange={handleChange}
+                  placeholder="e.g. Feed India Foundation"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField label="Organization type" required>
                     <select
                       name="org_type"
                       value={formData.org_type}
                       onChange={handleChange}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                      className={formInputClass}
                     >
                       <option value="NGO">Registered NGO</option>
                       <option value="VOLUNTEER">Volunteer Group</option>
                     </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                      Registration Number {formData.org_type === 'NGO' ? '*' : '(Optional)'}
-                    </label>
-                    <input
-                      type="text"
-                      required={formData.org_type === 'NGO'}
-                      name="registration_number"
-                      value={formData.registration_number}
-                      onChange={handleChange}
-                      placeholder="e.g. NGO-REG-2024"
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                    FSSAI Registration Number (Optional, 14 digits)
-                  </label>
-                  <input
-                    type="text"
-                    name="fssai_registration_number"
-                    pattern="\d{14}"
-                    maxLength={14}
-                    value={formData.fssai_registration_number}
+                  </FormField>
+
+                  <FormField
+                    label={`Registration number ${formData.org_type === 'NGO' ? '' : '(optional)'}`}
+                    name="registration_number"
+                    required={formData.org_type === 'NGO'}
+                    autoComplete="off"
+                    value={formData.registration_number}
                     onChange={handleChange}
-                    placeholder="e.g. 12345678901234"
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-sm"
+                    placeholder="e.g. KA-NGO-2024"
                   />
                 </div>
+
+                <FormField
+                  label="FSSAI registration number (optional)"
+                  name="fssai_registration_number"
+                  pattern="\d{14}"
+                  maxLength={14}
+                  autoComplete="off"
+                  hint="14-digit FSSAI number shown to admins during verification"
+                  value={formData.fssai_registration_number}
+                  onChange={handleChange}
+                  placeholder="e.g. 12345678901234"
+                />
               </div>
-            </div>
-          )}
+            )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg shadow-sm transition disabled:opacity-50 text-sm mt-4"
-          >
-            {loading ? 'Creating Account...' : 'Complete Registration'}
-          </button>
-        </form>
+            <Button type="submit" variant="primary" size="lg" loading={loading} className="w-full">
+              {loading ? 'Creating account...' : 'Complete registration'}
+            </Button>
+          </form>
 
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Already registered?{' '}
-          <Link to="/login" className="text-emerald-600 font-semibold hover:underline">
-            Sign in here
-          </Link>
-        </p>
+          <p className="text-sm text-ink-soft pt-2">
+            Already registered?{' '}
+            <Link
+              to="/login"
+              className="text-forest font-bold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded"
+            >
+              Sign in here
+            </Link>
+          </p>
+        </Card>
+
+        {/* Right: Mint Reassurance Card */}
+        <Card variant="mint" className="lg:col-span-4 md:p-8 space-y-5">
+          <Pill variant="neutral">Before you start</Pill>
+          <h2 className="text-2xl font-bold text-ink tracking-tight">
+            {role === 'NGO'
+              ? 'Verification protects communities'
+              : 'Your contact details stay secure'}
+          </h2>
+          <p className="text-sm text-ink/80 leading-relaxed">
+            {role === 'NGO'
+              ? 'New NGO and volunteer accounts can browse available donations right away. Admin approval unlocks accepting and managing pickups.'
+              : 'Your default pickup address pre-fills new listings, and street details remain hidden until a verified NGO claims your donation.'}
+          </p>
+          <ul className="space-y-2.5 text-sm text-ink/85 pt-4 border-t border-forest/15">
+            <li className="flex items-start gap-2">
+              <Check className="w-4 h-4 text-forest mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <span>Edit contact or address details anytime on your Profile.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Check className="w-4 h-4 text-forest mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <span>Instant access to your role dashboard after signing up.</span>
+            </li>
+          </ul>
+        </Card>
       </div>
     </div>
   );

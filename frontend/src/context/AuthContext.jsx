@@ -31,6 +31,15 @@ export function AuthProvider({ children }) {
     loadUser();
   }, [token]);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('foodshare:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('foodshare:unauthorized', handleUnauthorized);
+  }, []);
+
   const login = async (email, password) => {
     const res = await api.auth.login({ email, password });
     localStorage.setItem('foodshare_token', res.access_token);

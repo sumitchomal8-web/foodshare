@@ -219,6 +219,7 @@ def test_donor_create_donation_success():
 
     app.dependency_overrides = {get_current_user: _donor, require_role: _role}
 
+    now = datetime.now(timezone.utc)
     donation_payload = {
         "title": "Fresh Dal and Rice",
         "food_type": "COOKED",
@@ -226,8 +227,8 @@ def test_donor_create_donation_success():
         "quantity_unit": "KG",
         "description": "Hot prepared meals",
         "pickup_address": {"street": "5 Park Rd", "city": "Bengaluru", "state": "KA", "pincode": "560001"},
-        "available_from": MOCK_NOW.isoformat(),
-        "expires_at": (MOCK_NOW + timedelta(hours=4)).isoformat(),
+        "available_from": now.isoformat(),
+        "expires_at": (now + timedelta(hours=4)).isoformat(),
     }
 
     new_id = ObjectId()
@@ -240,12 +241,12 @@ def test_donor_create_donation_success():
         "quantity_unit": "KG",
         "description": "Hot prepared meals",
         "pickup_address": {"street": "5 Park Rd", "city": "Bengaluru", "state": "KA", "pincode": "560001"},
-        "available_from": MOCK_NOW,
-        "expires_at": MOCK_NOW + timedelta(hours=4),
+        "available_from": now,
+        "expires_at": now + timedelta(hours=4),
         "status": "AVAILABLE",
         "status_history": [],
-        "created_at": MOCK_NOW,
-        "updated_at": MOCK_NOW,
+        "created_at": now,
+        "updated_at": now,
     }
 
     with patch("app.routers.donor.db") as mock_db:
@@ -260,6 +261,33 @@ def test_donor_create_donation_success():
     assert data["title"] == "Fresh Dal and Rice"
     assert data["status"] == "AVAILABLE"
     assert data["donor_id"] == DONOR_ID
+
+
+def test_donor_create_donation_past_expires_at_returns_400():
+    async def _donor():
+        return SAMPLE_DONOR
+    def _role(*roles):
+        async def _chk():
+            return SAMPLE_DONOR
+        return _chk
+
+    app.dependency_overrides = {get_current_user: _donor, require_role: _role}
+    past_time = datetime.now(timezone.utc) - timedelta(hours=1)
+    donation_payload = {
+        "title": "Expired Dal",
+        "food_type": "COOKED",
+        "quantity": 5.0,
+        "quantity_unit": "KG",
+        "pickup_address": {"street": "5 Park Rd", "city": "Bengaluru", "state": "KA", "pincode": "560001"},
+        "available_from": (past_time - timedelta(hours=2)).isoformat(),
+        "expires_at": past_time.isoformat(),
+    }
+    with TestClient(app) as client:
+        res = client.post("/api/v1/donations", json=donation_payload)
+    app.dependency_overrides = {}
+
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_ERROR"
 
 
 def test_donor_get_mine_donations():
